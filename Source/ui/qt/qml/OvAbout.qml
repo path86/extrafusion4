@@ -256,22 +256,24 @@ Item {
                 ctx.strokeStyle = "#B9E6E1"
                 ctx.lineWidth = 1.2
                 ctx.stroke ()
+
+                // The close mark is a cross, not the word CLOSE.
+                ctx.globalAlpha = 0.92
+                ctx.strokeStyle = "#DCE6E9"
+                ctx.lineWidth = 2.0
+                ctx.lineCap = "round"
+                ctx.beginPath ()
+                ctx.moveTo (R * 0.18, R * 0.18)
+                ctx.lineTo (R * 0.34, R * 0.34)
+                ctx.moveTo (R * 0.34, R * 0.18)
+                ctx.lineTo (R * 0.18, R * 0.34)
+                ctx.stroke ()
             }
             Connections {
                 target: closeSector
                 function onPhaseChanged() { sectorCanvas.requestPaint () }
                 function onHoveredChanged() { sectorCanvas.requestPaint () }
             }
-        }
-
-        Text {
-            x: 18
-            y: 20
-            text: "CLOSE"
-            color: "#DCE6E9"
-            font.family: OvTheme.uiFont
-            font.pixelSize: 9
-            font.letterSpacing: 1.6
         }
 
         MouseArea {
