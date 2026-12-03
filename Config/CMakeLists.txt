@@ -118,6 +118,37 @@ endfunction()
 
 include(cmake/eHarmfulShaders.cmake)
 
+function(ov_configure_generator target)
+    # The generator is a plain Qt executable, not a JUCE target.  With a static
+    # Qt it needs the same platform/QML plugin imports and CRT as the plug-in;
+    # with a shared Qt it needs none of this (windeployqt/macdeployqt handles
+    # the runtime).
+    if(NOT QT6_IS_SHARED_LIBS_BUILD)
+        foreach(_ov_qml_plugin
+                Qt6::qtquick2plugin Qt6::qmlplugin Qt6::modelsplugin
+                Qt6::workerscriptplugin)
+            if(TARGET ${_ov_qml_plugin})
+                target_link_libraries(${target} PRIVATE ${_ov_qml_plugin})
+            endif()
+        endforeach()
+        if(WIN32)
+            set_property(TARGET ${target} PROPERTY MSVC_RUNTIME_LIBRARY
+                "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+            if(TARGET Qt6::QWindowsIntegrationPlugin)
+                target_link_libraries(${target} PRIVATE Qt6::QWindowsIntegrationPlugin)
+            endif()
+        elseif(APPLE)
+            if(TARGET Qt6::QCocoaIntegrationPlugin)
+                target_link_libraries(${target} PRIVATE Qt6::QCocoaIntegrationPlugin)
+            endif()
+        elseif(UNIX)
+            if(TARGET Qt6::QXcbIntegrationPlugin)
+                target_link_libraries(${target} PRIVATE Qt6::QXcbIntegrationPlugin)
+            endif()
+        endif()
+    endif()
+endfunction()
+
 
 # ---------------------------------------------------------------------------
 #  Where products land
@@ -294,6 +325,7 @@ if(OVERTEON_PREVIEW_ONLY)
     if(WIN32)
         set_target_properties(ehv-generator PROPERTIES WIN32_EXECUTABLE TRUE)
     endif()
+    ov_configure_generator(ehv-generator)
     ov_maybe_strip(ehv-generator)
     add_custom_target(generator DEPENDS ehv-generator)
     return()
@@ -520,6 +552,7 @@ if(OVERTEON_QT_UI)
     if(WIN32)
         set_target_properties(ehv-generator PROPERTIES WIN32_EXECUTABLE TRUE)
     endif()
+    ov_configure_generator(ehv-generator)
     ov_maybe_strip(ehv-generator)
     add_custom_target(generator DEPENDS ehv-generator)
 
@@ -968,6 +1001,7 @@ function(ov_maybe_strip _tgt)
     # Windows: a PE file has no symbol table to strip -- clang-cl/MSVC put the
     # symbols in a separate .pdb, which the packaging step already leaves out.
 endfunction()
+
 
 foreach(_fmt ${PLUGIN_FORMATS})
     if(TARGET eHarmful_${_fmt})

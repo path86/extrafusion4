@@ -13,6 +13,22 @@
 #include <QUrl>
 #include <qqml.h>
 
+#ifdef QT_STATIC
+#include <QQmlExtensionPlugin>
+#include <QtCore/qplugin.h>
+Q_IMPORT_QML_PLUGIN (QtQuick2Plugin)
+Q_IMPORT_QML_PLUGIN (QtQmlPlugin)
+Q_IMPORT_QML_PLUGIN (QtQmlModelsPlugin)
+Q_IMPORT_QML_PLUGIN (QtQmlWorkerScriptPlugin)
+#  if defined (Q_OS_WIN)
+Q_IMPORT_PLUGIN (QWindowsIntegrationPlugin)
+#  elif defined (Q_OS_MACOS)
+Q_IMPORT_PLUGIN (QCocoaIntegrationPlugin)
+#  elif defined (Q_OS_LINUX)
+Q_IMPORT_PLUGIN (QXcbIntegrationPlugin)
+#  endif
+#endif
+
 #include "OvSkin.h"
 
 int main (int argc, char** argv)

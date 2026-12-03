@@ -44,6 +44,27 @@ product directory need to stay.  Every path inside the build system is
 relative — the tree is meant to be cloned anywhere, and products still land in
 `<repo>/Build/` whichever directory the build tree is in.
 
+### Cross-platform status
+
+| host | status | evidence / remaining work |
+|---|---|---|
+| Linux x86_64 | **verified** | VST3, VST2, LV2, Standalone and `ehv-generator` build; generator opens; `install_user` / `install_system` tested |
+| Windows x86_64 | **build-verified, runtime not native-verified** | `ehv-generator` cross-compiles to a PE32+ GUI executable with clang-cl + Qt 6.9.3 MSVC (shared Qt). The Windows plug-in path and VST3 bootstrap already exist. Wine starts the generator but its D3D/Vulkan presenter dies in the Wine graphics stack, so that run says nothing about native Windows. A native Windows host is still needed for the final runtime check. |
+| macOS arm64/x86_64 | **unverified** | CMake selects AU + universal binaries, deployment target 11.0, and the JUCE/Qt embedding code is cross-platform. There is no Mac or macOS Qt here, so neither the VST3/AU bundles, `QQuickView` embedding, nor signing/notarisation has been run. `ehv-generator` currently emits a bare executable rather than an `.app`, and needs `macdeployqt`/bundle packaging. |
+
+Generator runtime dependencies:
+
+* **Shared Qt** (the default Linux build): `ehv-generator` imports Qt Core/Gui/Qml/Quick.
+  Linux finds them normally; Windows needs the Qt DLLs/plugins next to the
+  executable (`windeployqt`), macOS needs `macdeployqt` inside the `.app`.
+* **Static Qt**: the generator target now links the QML and platform plugins and
+  uses `/MT` on Windows, mirroring the plug-in; this path compiles but has not
+  been run on a static-Qt Windows/macOS toolchain.
+
+The plug-in itself already carries the Windows static-Qt/QML plugin machinery
+(`OvQmlEditor.cpp`); the generator uses the corresponding static imports in
+`Source/ui/qt/generator/main.cpp`.
+
 ## Product identity
 
 Identical to the original plug-in, so a session saved with the old build loads
