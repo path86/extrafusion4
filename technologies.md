@@ -106,9 +106,15 @@ ninja vst3   ninja vst2   ninja lv2   ninja standalone
 ninja preview      # overteon-qml-preview, the UI without a host
 ninja tools        # ovctl and the headless meter/analyser checks
 ninja package      # Build/packages/<build name>.zip
-ninja build        # all formats + Standalone (not preview/tools)
+ninja build        # all formats + Standalone + ehv-generator
+ninja generator    # standalone Qt .ehv theme generator
 ninja              # everything
 ```
+
+`ehv-generator` is a Qt-only application (no JUCE, no audio host) that opens
+the .ehv Theme Manager as its own window.  It writes to the same
+`~/.config/eHarmful` folder as the editor; `install_user` / `install_system`
+also copy it to the bin directory.
 
 ### Install targets
 

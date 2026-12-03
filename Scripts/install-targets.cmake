@@ -183,6 +183,11 @@ function(ov_install_scope scope)
     if(NOT d_bin STREQUAL "")
         ov_install_one("${OV_PRODUCT_DIR}/Standalone/${exe_name}" "${d_bin}" EXECUTABLE)
     endif()
+    if(WIN32)
+        ov_install_one("${OV_PRODUCT_DIR}/ehv-generator.exe" "${d_bin}" EXECUTABLE)
+    else()
+        ov_install_one("${OV_PRODUCT_DIR}/ehv-generator" "${d_bin}" EXECUTABLE)
+    endif()
 
     # JUCE names the VST2 artefact after the target (libeHarmful.so on Linux)
     # rather than the product, so find whichever form the build produced and

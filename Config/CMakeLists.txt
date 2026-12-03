@@ -281,6 +281,21 @@ if(OVERTEON_PREVIEW_ONLY)
     set_target_properties(overteon-qml-preview PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY "${OVERTEON_PRODUCT_DIR}")
     ov_maybe_strip(overteon-qml-preview)
+
+    add_executable(ehv-generator
+        ../Source/ui/qt/generator/main.cpp
+        ../Source/ui/qt/OvSkin.cpp
+        ../Source/ui/qt/ov_ui.qrc)
+    target_include_directories(ehv-generator PRIVATE ../Source/ui/qt)
+    target_link_libraries(ehv-generator PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+    set_target_properties(ehv-generator PROPERTIES
+        AUTOMOC ON AUTORCC ON
+        RUNTIME_OUTPUT_DIRECTORY "${OVERTEON_PRODUCT_DIR}")
+    if(WIN32)
+        set_target_properties(ehv-generator PROPERTIES WIN32_EXECUTABLE TRUE)
+    endif()
+    ov_maybe_strip(ehv-generator)
+    add_custom_target(generator DEPENDS ehv-generator)
     return()
 endif()
 
@@ -489,6 +504,24 @@ set_target_properties(eHarmful PROPERTIES
 # ---------------------------------------------------------------------------
 if(OVERTEON_QT_UI)
     find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets QuickWidgets ShaderTools Network)
+
+    # Standalone .ehv theme generator.  Qt only: no JUCE, no audio engine, so it
+    # can be run on its own and writes the same files as the editor's Theme
+    # Manager.
+    add_executable(ehv-generator
+        ../Source/ui/qt/generator/main.cpp
+        ../Source/ui/qt/OvSkin.cpp
+        ../Source/ui/qt/ov_ui.qrc)
+    target_include_directories(ehv-generator PRIVATE ../Source/ui/qt)
+    target_link_libraries(ehv-generator PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+    set_target_properties(ehv-generator PROPERTIES
+        AUTOMOC ON AUTORCC ON
+        RUNTIME_OUTPUT_DIRECTORY "${OVERTEON_PRODUCT_DIR}")
+    if(WIN32)
+        set_target_properties(ehv-generator PROPERTIES WIN32_EXECUTABLE TRUE)
+    endif()
+    ov_maybe_strip(ehv-generator)
+    add_custom_target(generator DEPENDS ehv-generator)
 
     # eHarmful was created by juce_add_plugin before this point, so
     # AUTOMOC has to be enabled on the target itself (not via CMAKE_AUTOMOC).
@@ -1024,6 +1057,9 @@ endforeach()
 
 if(_ov_build_deps)
     add_custom_target(build DEPENDS ${_ov_build_deps})
+endif()
+if(TARGET ehv-generator)
+    add_dependencies(build ehv-generator)
 endif()
 
 set(OVERTEON_INSTALL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/../Scripts/install-targets.cmake")

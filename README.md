@@ -346,6 +346,15 @@ sudo ninja install_system
 ninja install_all
 ```
 
+此外，`ninja build` 会构建独立的 `ehv-generator`（纯 Qt，不需要 JUCE 或音频宿主）：
+
+```sh
+ninja -C Build/host generator
+./Build/<product dir>/ehv-generator
+```
+
+它打开与编辑器相同的 .ehv Theme Manager，保存到同一个 `~/.config/eHarmful` 目录。
+
 `install_user` 安装到 `~/.vst3`、`~/.vst`、`~/.lv2`、`~/.local/bin`；
 `install_system` 安装到 `/usr/local/lib/{vst3,vst,lv2}` 与 `/usr/local/bin`，
 需要 sudo；`install_all` 在普通用户下只装用户目录，root 下同时装系统目录。
