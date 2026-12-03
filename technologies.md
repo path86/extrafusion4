@@ -7,9 +7,9 @@ The **Qt6/QML** editor for eHarmful.  Same DSP, same parameter set, same
 presets, same plug-in identity as the original — the editor is rewritten in
 Qt Quick instead of the HTML/JS WebView.
 
-The original WebView version is kept as the visual reference in
-`Assets/reference/original/web_fx/`: every screen in `Source/ui/qt/qml/` is a
-1:1 port of a construct in that page.
+The historical browser customizer is archived in
+`Assets/skins/legacy/Overteon-Skin-Customizer.html`.  The Qt editor is the
+supported one; the archive is kept for reference, not built.
 
 ## Layout
 
@@ -19,27 +19,30 @@ Config/     build system — CMakeLists.txt, presets, toolchain files
 Source/     everything that is compiled
   src/        the JUCE plug-in (processor, parameters, DSP)
   ui/qt/      the Qt editor: C++ items, QML, shaders, resources
-  web_fx/     the WebView editor's assets (legacy -DOVERTEON_QT_UI=OFF path)
-  third_party/ vendored JUCE, VST2 SDK, WebView2 (not tracked)
+    generator/  standalone Qt .ehv theme generator
+    qml/        editor + Theme Manager QML
+  third_party/ vendored JUCE (ignored; see .gitignore)
 Tools/      developer tools that are not built into the product
   units/      headless checks for the meters and the analyser
   blurdemo/   the CPU-vs-GPU blur comparison
-  preview-server/  the debug server the WebView editor talks to
-Scripts/    task scripts — demo, packaging, Windows and VM deployment
+  slang-qsb/  Slang shader bundle helper
+Scripts/    task scripts — install targets, packaging, product paths, logs
 Assets/     data that ships or documents the product
   presets/    factory and user .ehps
-  skins/      .ehv themes, .ehps factory preset, legacy customizer (see README)
-  ov_shaders/ generated shader bundle manifest
+  skins/      .ehv themes, README, legacy HTML customizer
+  ov_shaders/ shader bundle sources
   docs/       changelogs and build notes
-Build/      all build output (git-ignored, except dist-win/): the product
-            directories, the ninja trees, and the release archives
+LICENSES/   third-party licence texts
+Build/      all build output (git-ignored): the ninja tree and the product dir
+            for the current build; old product directories are disposable
 ```
 
-Nothing outside `Config/`, `Source/`, `Tools/`, `Scripts/` and `Assets/` is
-tracked, apart from the top-level `CMakeLists.txt`, the README and the
-`.gitignore`. Every path inside the build system is relative — the tree is
-meant to be cloned anywhere, and the products still land in `<repo>/Build/`
-whichever directory the build tree is in.
+Tracked content is `Config/`, `Source/`, `Tools/`, `Scripts/`, `Assets/`,
+`LICENSES/`, plus the top-level build/documentation files.  `Build/` is
+generated and ignored; only the current `Build/host` tree and the newest
+product directory need to stay.  Every path inside the build system is
+relative — the tree is meant to be cloned anywhere, and products still land in
+`<repo>/Build/` whichever directory the build tree is in.
 
 ## Product identity
 
