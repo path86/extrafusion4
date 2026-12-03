@@ -142,16 +142,17 @@ also copy it to the bin directory.
 
 ### Install targets
 
-From the build tree:
+The canonical flow:
 
 ```sh
-ninja build
-ninja install_user
-sudo ninja install_system
-ninja install_all
+mkdir -p build
+cd build
+cmake .. -G Ninja
+ninja
+sudo ninja install_all
 ```
 
-From the checkout, use `-C`:
+`install_all` also builds `ehv-generator`. From the build tree:
 
 ```sh
 ninja -C Build/host build

@@ -337,7 +337,17 @@ INIT 为唯一将全部参数连同过采样一并恢复默认的操作。
 
 Linux 下，VST3 放至用户目录的 vst3 子目录，LV2 放至用户目录的 lv2 子目录，VST2 放至用户目录的 vst 子目录。独立程序可直接执行。
 
-构建后可用的安装目标（在构建目录内执行，或在仓库根目录加 `-C Build/host`）：
+标准构建流程：
+
+```sh
+mkdir -p build
+cd build
+cmake .. -G Ninja
+ninja
+sudo ninja install_all
+```
+
+`install_all` 会构建并安装所有格式与 `ehv-generator`。也可分别执行：
 
 ```sh
 ninja build
@@ -345,6 +355,8 @@ ninja install_user
 sudo ninja install_system
 ninja install_all
 ```
+
+不要直接在仓库根目录执行 `cmake ..`；必须在单独的 `build/` 目录里。
 
 此外，`ninja build` 会构建独立的 `ehv-generator`（纯 Qt，不需要 JUCE 或音频宿主）：
 
