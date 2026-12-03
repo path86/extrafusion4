@@ -1,8 +1,5 @@
 # eHarmful 使用说明书
 
-> **JUCE:** this branch vendors the JUCE 8.0.13 source (tag commit `7c9d378`) under `Source/third_party/JUCE`, because the target repository uses the SHA-256 object format, which cannot record a SHA-1 submodule. A plain clone therefore builds without any extra fetch.
-
-
 版本 a0000F2
 
 ---
@@ -310,7 +307,7 @@ BYP 生效时，电平表继续显示输入信号。
 
 ### 10.1　格式与位置
 
-预设文件扩展名为 hinj，分 Factory 与 User 两个目录。
+预设文件扩展名为 `.ehps`，分 Factory 与 User 两个目录。
 
 本版本与早期版本的预设双向互通，您已有的预设可以直接继续使用。
 
@@ -339,6 +336,19 @@ INIT 为唯一将全部参数连同过采样一并恢复默认的操作。
 ### 11.2　安装位置
 
 Linux 下，VST3 放至用户目录的 vst3 子目录，LV2 放至用户目录的 lv2 子目录，VST2 放至用户目录的 vst 子目录。独立程序可直接执行。
+
+构建后可用的安装目标（在构建目录内执行，或在仓库根目录加 `-C Build/host`）：
+
+```sh
+ninja build
+ninja install_user
+sudo ninja install_system
+ninja install_all
+```
+
+`install_user` 安装到 `~/.vst3`、`~/.vst`、`~/.lv2`、`~/.local/bin`；
+`install_system` 安装到 `/usr/local/lib/{vst3,vst,lv2}` 与 `/usr/local/bin`，
+需要 sudo；`install_all` 在普通用户下只装用户目录，root 下同时装系统目录。
 
 Windows 下，VST3 放至通用 VST3 目录，LV2 放至 LV2 搜索路径内，VST2 放至 VstPlugins 目录，独立程序可直接执行。
 

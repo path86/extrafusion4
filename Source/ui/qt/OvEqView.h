@@ -42,6 +42,17 @@ class OvEqView : public QQuickItem
     Q_PROPERTY(bool headerTop READ headerTop WRITE setHeaderTop NOTIFY headerTopChanged)
     Q_PROPERTY(double glow READ glow WRITE setGlow NOTIFY glowChanged)
 
+    /// The skin's plot colours.  QML binds these to OvTheme; without a skin the
+    /// constructor values are the reference page's.  Every setter invalidates
+    /// the cached background/overlay layers and emits coloursChanged().
+    Q_PROPERTY(QColor plotBg    READ plotBg    WRITE setPlotBg    NOTIFY coloursChanged)
+    Q_PROPERTY(QColor gridMinor READ gridMinor WRITE setGridMinor NOTIFY coloursChanged)
+    Q_PROPERTY(QColor gridMajor READ gridMajor WRITE setGridMajor NOTIFY coloursChanged)
+    Q_PROPERTY(QColor gridZero  READ gridZero  WRITE setGridZero  NOTIFY coloursChanged)
+    Q_PROPERTY(QColor gridLine  READ gridLine  WRITE setGridLine  NOTIFY coloursChanged)
+    Q_PROPERTY(QColor gridText  READ gridText  WRITE setGridText  NOTIFY coloursChanged)
+    Q_PROPERTY(QColor spectrumBase READ spectrumBase WRITE setSpectrumBase NOTIFY coloursChanged)
+
     /// Analyser detection mode: false = RMS (power-domain mean, the default),
     /// true = peak (max-hold with the same release).  Per view, so the upper and
     /// lower spectrum sections are independent metres rather than two halves of
@@ -149,6 +160,21 @@ public:
 
     bool headerTop() const { return m_headerTop; }
     void setHeaderTop (bool);
+
+    QColor plotBg() const    { return m_plotBg; }
+    QColor gridMinor() const { return m_gridMinor; }
+    QColor gridMajor() const { return m_gridMajor; }
+    QColor gridZero() const  { return m_gridZero; }
+    QColor gridLine() const  { return m_gridLine; }
+    QColor gridText() const  { return m_gridText; }
+    QColor spectrumBase() const { return m_spectrumBase; }
+    void setPlotBg (const QColor&);
+    void setGridMinor (const QColor&);
+    void setGridMajor (const QColor&);
+    void setGridZero (const QColor&);
+    void setGridLine (const QColor&);
+    void setGridText (const QColor&);
+    void setSpectrumBase (const QColor&);
 
     /// 0..1 accent glow inside the trapezoid, driven by the meter level of
     /// this half of the signal path (.controlpit::before).
@@ -315,6 +341,7 @@ signals:
     void accentChanged();
     void headerTopChanged();
     void glowChanged();
+    void coloursChanged();
     void specPeakChanged();
     void specNoInterpChanged();
     void menuRequested (int band, QPointF pos, QString currentType);
@@ -437,6 +464,15 @@ private:
     QString   m_accent = QStringLiteral ("#ff5c8a");
     bool      m_headerTop = true;
     double    m_glow = 0.0;
+
+    QColor    m_plotBg    { QStringLiteral ("#16181d") };
+    QColor    m_gridMinor { QStringLiteral ("#252a34") };
+    QColor    m_gridMajor { QStringLiteral ("#313844") };
+    QColor    m_gridZero  { QStringLiteral ("#3c4553") };
+    QColor    m_gridLine  { QStringLiteral ("#282e38") };
+    QColor    m_gridText  { QStringLiteral ("#4a525f") };
+    QColor    m_spectrumBase { QStringLiteral ("#43d9c4") };
+    QString   colourKey() const;
 
     Band   m_bands[5];
 

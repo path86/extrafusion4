@@ -75,24 +75,49 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: 32
         anchors.verticalCenter: parent.verticalCenter
-        width: logoRow.width
-        height: logoRow.height
+        width: logoCol.width
+        height: logoCol.height
 
-        Row {
-            id: logoRow
-            Text {
-                text: "e"
-                color: OvTheme.ink
-                font.family: OvTheme.displayFont
-                font.pixelSize: 18
-                font.letterSpacing: 2
+        Column {
+            id: logoCol
+            spacing: 1
+            width: Math.max (logoRow.width, skinTag.width)
+            height: implicitHeight
+
+            Row {
+                id: logoRow
+                Text {
+                    text: "e"
+                    color: OvTheme.ink
+                    font.family: OvTheme.displayFont
+                    font.pixelSize: 18
+                    font.letterSpacing: 2
+                }
+                Text {
+                    text: "Harmful"
+                    color: OvTheme.sc
+                    font.family: OvTheme.displayFont
+                    font.pixelSize: 18
+                    font.letterSpacing: 2
+                }
             }
+
+            // The customizer's display id, under the wordmark exactly as in the
+            // WebView (#skinTag).  Unlimited length: the Text elides at 190 px,
+            // while the JSON still carries the whole string.
             Text {
-                text: "Harmful"
-                color: OvTheme.sc
-                font.family: OvTheme.displayFont
-                font.pixelSize: 18
-                font.letterSpacing: 2
+                id: skinTag
+                text: OvSkin.displayId
+                visible: text.length > 0
+                height: text.length > 0 ? implicitHeight : 0
+                width: Math.min (implicitWidth, 190)
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                color: OvTheme.ink
+                opacity: 0.82
+                font.family: OvTheme.uiFont
+                font.pointSize: OvTheme.pt (9.5)
+                font.letterSpacing: 1.1
             }
         }
 
@@ -117,7 +142,7 @@ Item {
             width: tipText.implicitWidth + 22
             height: tipText.implicitHeight + 16
             radius: 6
-            color: "#0d0f13"
+            color: OvTheme.menuBg
             border.color: OvTheme.line
             border.width: 1
 
@@ -169,6 +194,22 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         engine: root.engine
+
+        // Skin: every pod colour is a token, so a loaded palette reaches the
+        // QPainter ring as well as the QML around it.
+        outBright: OvTheme.sc
+        outTrail: OvTheme.scDim
+        inBright: OvTheme.pq
+        inTrail: OvTheme.pqDim
+        track: OvTheme.line
+        label: OvTheme.dim
+        pct: OvTheme.ink
+        settingsColour: OvTheme.settings
+        guide: OvTheme.off
+        harmGreen: OvTheme.pq
+        harmAmber: OvTheme.amber
+        harmRed: OvTheme.sc
+        limit: OvTheme.amber
 
         MouseArea {
             id: podMa

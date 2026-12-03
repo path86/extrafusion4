@@ -15,6 +15,7 @@ ui/qt/
   OvMeterView.*     header pod: hooked IN/OUT bars + harmonic ring
   OvQmlEditor.*     JUCE editor that reparents a QQuickView into the host
   OvQmlTypes.h      qmlRegisterType for the two painted items
+  OvSkin.*          customizer JSON/HTML -> 22-colour palette for OvTheme
   qml/              the UI itself (1:1 with web_fx/index.html)
   preview/          `overteon-qml-preview`, a host-free viewer
 ```
@@ -25,7 +26,7 @@ ui/qt/
 
 | design (CSS)                 | QML                                   |
 |------------------------------|---------------------------------------|
-| `:root` colour tokens        | `OvTheme.qml` (same hex values)       |
+| `:root` colour tokens        | `OvTheme.qml` (bound to `OvSkin`)     |
 | `#wrap` 1040x772             | `main.qml` design item, uniformly scaled |
 | `.kring` / `.karc` / `.kndl` | `OvKnob.qml` (270° sweep from 12 o'clock) |
 | `.ddbtn` / `.ddmenu`         | `OvDropdown.qml`                      |
@@ -35,6 +36,29 @@ ui/qt/
 | `.ctxmenu` (node types)      | `OvBandMenu.qml`                      |
 | `#hpod` SVG meter pod        | `OvMeterView` (QPainter)              |
 | `canvas` EQ engine           | `OvEqView` (QPainter, same RBJ code)  |
+
+## Themes
+
+`OvSkin` is the theme model and `OvThemeManager.qml` is the Qt/QML replacement
+for the old HTML skin customizer:
+
+* `.ehv` (eHarmful Visual) is UTF-8 JSON with the 13 base colours and a
+  display id; the nine derived colours use the same `skinMix()` maths.
+* The manager is unlisted and opens with a secret C++ shortcut, so it works
+  while a text field has focus.  It edits the palette live, lists/saves/loads
+  `.ehv` files, and writes `<name>.ehv` into the platform theme folder.
+* `displayId` is unlimited; the header elides at 190 px.
+* Legacy `.json` / browser-customizer `.html` files are read for migration
+  only; the old customizer now lives under `Assets/skins/legacy/`.
+
+The search order, `.ehv` schema and folder names are in
+`Assets/skins/README.md`.
+
+`OvTheme.qml` binds every colour token to `OvSkin`, and the C++ painters get
+the same values through `OvEqView.plotBg / grid*` and `OvMeterView.*`.  A skin
+change therefore repaints the QML surfaces and the QPainter plots together.
+
+Presets use the `.ehps` extension; see `Assets/presets/Factory/default.ehps`.
 
 ## The two blurs
 

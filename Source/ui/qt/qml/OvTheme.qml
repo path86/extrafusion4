@@ -1,23 +1,40 @@
 pragma Singleton
 import QtQuick
 
-// Colour + metric tokens, copied 1:1 from the :root block of web_fx/index.html.
+// Colour + metric tokens.
+//
+// The colours are not constants any more: `OvSkin` (the context property set
+// by OvQmlEditor / the preview) loads a customizer JSON or HTML file and
+// exposes the 13 stored + 9 derived colours.  These bindings are what makes a
+// skin change repaint every QML item; the C++ painters receive the same values
+// through their own Q_PROPERTYs (OvEqView.plotBg / gridMinor, OvMeterView.*).
+//
+// The defaults live in OvSkin.cpp and match SKIN_DEFAULTS in the customizer.
 QtObject {
-    readonly property color bg:      "#16181d"
-    readonly property color bg2:     "#1c1f26"
-    readonly property color panel:   "#1f232b"
-    readonly property color line:    "#2c313b"
-    readonly property color ink:     "#e7ebf2"
-    readonly property color dim:     "#8b93a3"
-    readonly property color faint:   "#5b6473"
+    readonly property color bg:      OvSkin.bg
+    readonly property color bg2:     OvSkin.bg2
+    readonly property color panel:   OvSkin.panel
+    readonly property color line:    OvSkin.line
+    readonly property color ink:     OvSkin.ink
+    readonly property color dim:     OvSkin.dim
+    readonly property color faint:   OvSkin.faint
 
-    readonly property color sc:      "#ff5c8a"   // sidechain accent
-    readonly property color pq:      "#43d9c4"   // post-eq accent
-    readonly property color amber:   "#f0a23b"
-    readonly property color grid:    "#252a33"
-    readonly property color gridM:   "#2e3440"
-    readonly property color menuBg:  "#0d0f13"
-    readonly property color dotOff:  "#39404b"
+    readonly property color sc:      OvSkin.sc      // sidechain accent
+    readonly property color pq:      OvSkin.pq      // post-eq accent
+    readonly property color amber:   OvSkin.amber
+    readonly property color settings: OvSkin.settings
+    readonly property color grid:    OvSkin.grid
+    readonly property color gridM:   OvSkin.gridM
+    readonly property color gridMinor: OvSkin.gridMinor
+    readonly property color gridMajor: OvSkin.gridMajor
+    readonly property color gridZero:  OvSkin.gridZero
+    readonly property color gridLine:  OvSkin.gridLine
+    readonly property color gridText:  OvSkin.gridText
+    readonly property color menuBg:  OvSkin.menuBg
+    readonly property color off:     OvSkin.off
+    readonly property color dotOff:  OvSkin.off
+    readonly property color scDim:   OvSkin.scDim
+    readonly property color pqDim:   OvSkin.pqDim
 
     // design space: #wrap is 1040 x 772 in the CSS
     readonly property real designW: 1040

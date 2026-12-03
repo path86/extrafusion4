@@ -14,6 +14,7 @@
 #include "OvJuceSource.h"
 #include "OvPointer.h"
 #include "OvQmlTypes.h"
+#include "OvSkin.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -24,6 +25,7 @@
 #include <QQmlEngine>
 #include <QQuickWindow>
 #include <QScreen>
+#include <QShortcut>
 #include <QTimer>
 #include <QWindow>
 #include <QAbstractEventDispatcher>
@@ -241,6 +243,10 @@ struct OvQmlEditor::Impl
 {
     std::unique_ptr<OvJuceSource> source;
     std::unique_ptr<OvEngine>     engine;
+
+    /// The loaded skin.  Declared before the view so QML bindings have a live
+    /// object for the whole scene lifetime.
+    std::unique_ptr<OvSkin>       skin;
 
     /// Scene-wide pointer state, exposed to QML as `OvPointer`.  It filters
     /// the view's mouse events, so it must outlive the QML scene: declaring it
@@ -474,6 +480,8 @@ OvQmlEditor::OvQmlEditor (OverteonProcessor& p)
 
         ovlog::debug ("editor", "creating QQuickView");
         impl->view = new QQuickView();
+        impl->skin = std::make_unique<OvSkin>();
+        impl->view->rootContext()->setContextProperty ("OvSkin", impl->skin.get());
 
         // One pointer service for the whole scene.  QML popups ask it whether
         // the cursor is still on them instead of relying on hover event order.
@@ -543,7 +551,7 @@ OvQmlEditor::OvQmlEditor (OverteonProcessor& p)
                 "ovDpr", scr ? scr->devicePixelRatio() : 1.0);
         }
         impl->view->setResizeMode (QQuickView::SizeRootObjectToView);
-        impl->view->setColor (QColor (0x16, 0x18, 0x1d));
+        impl->view->setColor (impl->skin ? impl->skin->bg() : QColor (0x16, 0x18, 0x1d));
         impl->view->setSource (QUrl (QStringLiteral ("qrc:/qml/main.qml")));
 
         if (impl->view->status() == QQuickView::Error)
@@ -556,6 +564,17 @@ OvQmlEditor::OvQmlEditor (OverteonProcessor& p)
         {
             ro->setProperty ("engine", QVariant::fromValue<QObject*> (impl->engine.get()));
             ovlog::info ("QML scene loaded: qrc:/qml/main.qml");
+
+            // Secret Theme Manager shortcut.  It lives in C++, not in a QML
+            // Shortcut, so it still fires while a TextInput owns the focus.
+            auto* shortcut = new QShortcut (
+                QKeySequence (QStringLiteral ("Ctrl+Shift+Alt+T")), impl->view);
+            shortcut->setContext (Qt::ApplicationShortcut);
+            QObject::connect (shortcut, &QShortcut::activated, impl->view, [view = impl->view] {
+                if (auto* r = view->rootObject())
+                    if (auto* tm = r->findChild<QObject*> (QStringLiteral ("themeManager")))
+                        QMetaObject::invokeMethod (tm, "toggle");
+            });
         }
 
         if (! impl->failed)

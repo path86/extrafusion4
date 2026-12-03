@@ -345,7 +345,7 @@ macOS 下 `File::userApplicationDataDirectory` 对应 `~/Library/Application Sup
 ```
 
 文件名保留历史名称 `HarmonicInjector` 是正常的，不影响产品名。
-`.hinj` 用户预设由 `SAVE` / `LOAD` 选择的位置决定，不在这两个文件里。
+`.ehps` 用户预设由 `SAVE` / `LOAD` 选择的位置决定，不在这两个文件里。
 
 ---
 

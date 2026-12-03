@@ -82,7 +82,7 @@ Overteon-0.9.20/
 │     └─ JUCE/                       # vendored JUCE 8.0.13，离线构建所需
 ├─ Assets/
 │  ├─ presets/
-│  │  ├─ Factory/                    # 工厂 .hinj 预设
+│  │  ├─ Factory/                    # 工厂 .ehps 预设
 │  │  └─ User/                       # 用户预设位置
 │  └─ docs/                          # 版本日志和构建文档
 └─ Build/                            # 所有编译输出，不是源码输入

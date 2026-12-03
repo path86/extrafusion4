@@ -17,4 +17,20 @@ cmake_minimum_required(VERSION 3.22)
 #  ../Assets), which is why forwarding here rather than moving the file keeps
 #  every path in the build system relative.
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+#  Toolchain
+#
+#  This repository builds with clang + ld.lld (fast compile, parallel LTO).
+#  CMake chooses compilers before project() runs, so a toolchain file is the
+#  only reliable way to set it; the Build/ tree used for development already
+#  has that cache, so "cmake .." there keeps clang+lld.  A fresh tree:
+#
+#      cmake -S . -B Build -G Ninja \
+#          -DCMAKE_TOOLCHAIN_FILE=$PWD/Config/cmake/toolchain-clang-lld.cmake
+#
+#  Ninja already builds with every available core by default; "cmake --build
+#  Build" therefore needs no -j.
+# ---------------------------------------------------------------------------
+
 add_subdirectory(Config)

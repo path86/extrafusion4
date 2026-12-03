@@ -87,9 +87,9 @@ Item {
                           : modelData.fps.toFixed(modelData.fps < 10 ? 2 : 1) + " fps"
                     color: modelData.fps === null
                            ? "#5a6473"
-                           : (modelData.fps < 30 ? "#ff8a6a"
-                                                 : (modelData.fps < 55 ? "#ffd166"
-                                                                       : "#7ee08a"))
+                           : (modelData.fps < 30 ? "#8FD8E8"
+                                                 : (modelData.fps < 55 ? "#C4D6DA"
+                                                                       : "#74C9C2"))
                     font.pixelSize: 11
                     font.family: "monospace"
                 }
@@ -101,7 +101,7 @@ Item {
                     // otherwise be noise.
                     visible: modelData.alpha !== undefined
                     text: visible ? "α " + modelData.alpha.toFixed(2) : ""
-                    color: "#8a7bd8"
+                    color: "#90A9BB"
                     font.pixelSize: 11
                     font.family: "monospace"
                 }

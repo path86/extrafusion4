@@ -210,9 +210,17 @@ void OvEngine::tick()
                       1000.0 / double (OvTiming::kPollMs));
 
     const auto m = m_source->meters();
-    if (std::abs (m.inL - m_meters.inL) > 0.01f || std::abs (m.inR - m_meters.inR) > 0.01f
-        || std::abs (m.outL - m_meters.outL) > 0.01f || std::abs (m.outR - m_meters.outR) > 0.01f
-        || std::abs (m.harm - m_meters.harm) > 0.01f)
+    // Every field the painted meter reads has to be part of the change test.
+    // The ring's TRANSIENT mode reads harmPeak, and the limiter ring reads
+    // grPeak; comparing only harm/gr left both rings frozen at 0 % whenever
+    // the smoothed value happened to sit still.
+    const auto differs = [] (float a, float b) { return std::abs (a - b) > 0.01f; };
+    if (differs (m.inL, m_meters.inL) || differs (m.inR, m_meters.inR)
+        || differs (m.outL, m_meters.outL) || differs (m.outR, m_meters.outR)
+        || differs (m.inPkL, m_meters.inPkL) || differs (m.inPkR, m_meters.inPkR)
+        || differs (m.outPkL, m_meters.outPkL) || differs (m.outPkR, m_meters.outPkR)
+        || differs (m.harm, m_meters.harm) || differs (m.harmPeak, m_meters.harmPeak)
+        || differs (m.gr, m_meters.gr) || differs (m.grPeak, m_meters.grPeak))
     {
         m_meters = m;
         ovtick::markKind ("meters-new", ovtick::TickKind::MetersChanged);

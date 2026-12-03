@@ -26,6 +26,7 @@
 #include "OvPreset.h"
 #include "OvTick.h"
 #include "OvQmlTypes.h"
+#include "OvSkin.h"
 #include "OvCtl.h"
 #include "OvEqView.h"
 #include "OvCryptoShim.h"
@@ -41,6 +42,7 @@
 #include <QQuickItem>
 #include <QQmlContext>
 #include <QScreen>
+#include <QShortcut>
 #include <QGuiApplication>
 #include <QTimer>
 #include <QResizeEvent>
@@ -178,6 +180,18 @@ int main (int argc, char** argv)
 {
     const bool wine = ovgraphics::runningUnderWine()
                    || qEnvironmentVariableIsSet ("WINEPREFIX");
+
+    // The preview is a development tool: it must also start on a headless or
+    // VirtualGL display, where Vulkan context creation aborts the process
+    // (QSGRenderLoop::handleContextCreationFailure).  OpenGL/llvmpipe works
+    // there; set QSG_RHI_BACKEND explicitly to force another backend.
+    if (qEnvironmentVariableIsEmpty ("QSG_RHI_BACKEND")
+        && qEnvironmentVariableIsEmpty ("QT_QUICK_BACKEND"))
+    {
+        qputenv ("QSG_RHI_BACKEND", "opengl");
+        std::fprintf (stderr, "[preview] QSG_RHI_BACKEND defaulting to opengl "
+                              "(set it to override)\n");
+    }
     ovgraphics::configureDefaults (wine);
 
     // Keep the preview's tested GUI-thread render loop; RHI selects the API.
@@ -205,7 +219,7 @@ int main (int argc, char** argv)
     bool compat = wine || ovEnvFlag ("OVERTEON_COMPAT");
     int tickReadPid = 0;   // --tick-read <pid>
     QStringList presets;          // id=value pairs, applied before the first frame
-    QStringList presetFiles;      // .hinj files, also applied before the first frame
+    QStringList presetFiles;      // .ehps files, also applied before the first frame
     QString jackName = QStringLiteral ("overpreview");   // --jack-name
 
     for (int i = 1; i < argc; ++i)
@@ -275,7 +289,7 @@ int main (int argc, char** argv)
         }
         else if (a == "--preset" && i + 1 < argc)
         {
-            // A .hinj preset, the same file the plug-in loads.  Repeatable, and
+            // A .ehps preset, the same file the plug-in loads.  Repeatable, and
             // applied before --set so a command line can start from a preset and
             // then override single values.
             presetFiles << QString::fromLatin1 (argv[++i]);
@@ -385,6 +399,7 @@ int main (int argc, char** argv)
     }
     std::unique_ptr<OvSource> src = std::move (jackSrc);
     auto engine = std::make_unique<OvEngine> (std::move (src));
+    OvSkin skin;
 
     const QUrl sourceUrl = customQml.isEmpty()
         ? QUrl (QStringLiteral ("qrc:/qml/main.qml"))
@@ -395,8 +410,9 @@ int main (int argc, char** argv)
     {
         auto widget = std::make_unique<QQuickWidget>();
         widget->setResizeMode (QQuickWidget::SizeRootObjectToView);
-        widget->setClearColor (QColor (0x16, 0x18, 0x1d));
+        widget->setClearColor (skin.bg());
         widget->rootContext()->setContextProperty ("engine", engine.get());
+        widget->rootContext()->setContextProperty ("OvSkin", &skin);
         // Same scene-wide pointer service the plug-in editor installs; the
         // QML popups reference it unconditionally.  Owned by the application
         // so it outlives the widget.
@@ -426,7 +442,18 @@ int main (int argc, char** argv)
         }
 
         if (auto* ro = widget->rootObject())
+        {
             ro->setProperty ("engine", QVariant::fromValue<QObject*> (engine.get()));
+            auto* shortcut = new QShortcut (QKeySequence (QStringLiteral ("Ctrl+Shift+Alt+T")),
+                                            widget.get());
+            shortcut->setContext (Qt::ApplicationShortcut);
+            QObject::connect (shortcut, &QShortcut::activated, widget.get(),
+                              [w = widget.get()] {
+                if (auto* r = w->rootObject())
+                    if (auto* tm = r->findChild<QObject*> (QStringLiteral ("themeManager")))
+                        QMetaObject::invokeMethod (tm, "toggle");
+            });
+        }
 
     // Presets first, then --set (same order as the QQuickView path).
         for (const auto& pf : presetFiles)
@@ -483,9 +510,10 @@ int main (int argc, char** argv)
 
     // ---- default: a real Qt Quick window ----------------------------------
     QQuickView view;
-    view.setColor (QColor (0x16, 0x18, 0x1d));
+    view.setColor (skin.bg());
     view.setResizeMode (QQuickView::SizeRootObjectToView);
     view.rootContext()->setContextProperty ("engine", engine.get());
+    view.rootContext()->setContextProperty ("OvSkin", &skin);
     // Scene-wide pointer service (see OvPointer.h).  Owned by the application
     // so it outlives the QML scene.
     auto* viewPointer = new OvPointer (&view, qApp);
@@ -629,7 +657,16 @@ int main (int argc, char** argv)
     }
 
     if (auto* ro = view.rootObject())
+    {
         ro->setProperty ("engine", QVariant::fromValue<QObject*> (engine.get()));
+        auto* shortcut = new QShortcut (QKeySequence (QStringLiteral ("Ctrl+Shift+Alt+T")), &view);
+        shortcut->setContext (Qt::ApplicationShortcut);
+        QObject::connect (shortcut, &QShortcut::activated, &view, [&view] {
+            if (auto* r = view.rootObject())
+                if (auto* tm = r->findChild<QObject*> (QStringLiteral ("themeManager")))
+                    QMetaObject::invokeMethod (tm, "toggle");
+        });
+    }
 
     // Presets first, then --set, so --set can override single values of a preset.
     for (const auto& pf : presetFiles)

@@ -20,13 +20,9 @@
 
 namespace
 {
-    const QColor kOutBright ("#fa3c7f");
-    const QColor kOutTrail  ("#6f2946");
-    const QColor kInBright  ("#23ecd7");
-    const QColor kInTrail   ("#155d58");
-    const QColor kTrack     ("#2c313b");
-    const QColor kLabel     ("#7a8290");
-    const QColor kPct       ("#f2f4f8");
+    // The pod's palette lives on the object now (Q_PROPERTYs bound from
+    // OvTheme); the constructor values keep the reference page's look for a
+    // C++-only instantiation.
 
     // The four hook paths, verbatim from the design's viewBox 0 0 480 64.
     QPainterPath makeHooked (bool left, bool top)
@@ -83,22 +79,7 @@ namespace
     constexpr double kHarmFloorDb = -48.0;
 
     // green plateau -> amber -> red, with a hot red in the last 3 %
-    QColor harmColor (double f)
-    {
-        auto mix = [] (QColor a, QColor b, double t)
-        {
-            return QColor (int (a.red()   + (b.red()   - a.red())   * t),
-                           int (a.green() + (b.green() - a.green()) * t),
-                           int (a.blue()  + (b.blue()  - a.blue())  * t));
-        };
-        const QColor G ("#23ecd7"), A ("#f0a23b"), R ("#fa3c7f"), X ("#ff2a44");
-        if (f >= 0.97) return X;
-        if (f < 0.45)  return G;
-        if (f < 0.60)  return mix (G, A, (f - 0.45) / 0.15);
-        if (f < 0.75)  return A;
-        if (f < 0.88)  return mix (A, R, (f - 0.75) / 0.13);
-        return R;
-    }
+    // (defined as OvMeterView::harmColor below; it needs the skin colours)
 }
 
 OvMeterView::OvMeterView (QQuickItem* parent) : QQuickPaintedItem (parent)
@@ -169,6 +150,51 @@ void OvMeterView::setSettingsHover (bool on)
     m_settingsHover = on;
     emit settingsHoverChanged();
     update();          // one repaint for the hover, not a running timer
+}
+
+void OvMeterView::invalidateColours()
+{
+    // The blur layers were built from the old colours.  Dropping them is
+    // cheaper and safer than teaching every cache key about twelve QColors;
+    // the next paint rebuilds them at most once.
+    m_glowKey = 0;
+    m_glowStructKey = ~quint64 (0);
+    m_barsLayer = QImage();
+    m_barsBlur  = QImage();
+    m_ringLayer = QImage();
+    m_ringBlur  = QImage();
+    update();
+    emit coloursChanged();
+}
+
+void OvMeterView::setOutBright (const QColor& c) { if (c == m_outBright) return; m_outBright = c; invalidateColours(); }
+void OvMeterView::setOutTrail  (const QColor& c) { if (c == m_outTrail)  return; m_outTrail  = c; invalidateColours(); }
+void OvMeterView::setInBright  (const QColor& c) { if (c == m_inBright)  return; m_inBright  = c; invalidateColours(); }
+void OvMeterView::setInTrail   (const QColor& c) { if (c == m_inTrail)   return; m_inTrail   = c; invalidateColours(); }
+void OvMeterView::setTrack     (const QColor& c) { if (c == m_track)     return; m_track     = c; invalidateColours(); }
+void OvMeterView::setLabel     (const QColor& c) { if (c == m_label)     return; m_label     = c; invalidateColours(); }
+void OvMeterView::setPct       (const QColor& c) { if (c == m_pct)       return; m_pct       = c; invalidateColours(); }
+void OvMeterView::setSettingsColour (const QColor& c) { if (c == m_settingsColour) return; m_settingsColour = c; invalidateColours(); }
+void OvMeterView::setGuide     (const QColor& c) { if (c == m_guide)     return; m_guide     = c; invalidateColours(); }
+void OvMeterView::setHarmGreen (const QColor& c) { if (c == m_harmGreen) return; m_harmGreen = c; invalidateColours(); }
+void OvMeterView::setHarmAmber (const QColor& c) { if (c == m_harmAmber) return; m_harmAmber = c; invalidateColours(); }
+void OvMeterView::setHarmRed   (const QColor& c) { if (c == m_harmRed)   return; m_harmRed   = c; invalidateColours(); }
+void OvMeterView::setLimit     (const QColor& c) { if (c == m_limit)     return; m_limit     = c; invalidateColours(); }
+
+QColor OvMeterView::harmColor (double f) const
+{
+    auto mix = [] (QColor a, QColor b, double t)
+    {
+        return QColor (int (a.red()   + (b.red()   - a.red())   * t),
+                       int (a.green() + (b.green() - a.green()) * t),
+                       int (a.blue()  + (b.blue()  - a.blue())  * t));
+    };
+    if (f >= 0.97) return m_limit;
+    if (f < 0.45)  return m_harmGreen;
+    if (f < 0.60)  return mix (m_harmGreen, m_harmAmber, (f - 0.45) / 0.15);
+    if (f < 0.75)  return m_harmAmber;
+    if (f < 0.88)  return mix (m_harmAmber, m_harmRed, (f - 0.75) / 0.13);
+    return m_harmRed;
 }
 
 void OvMeterView::setEngine (OvEngine* e)
@@ -330,8 +356,7 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
     // Hover turns the ring green regardless of level: the colour IS the
     // affordance, and a ring that stayed red at high harmonic content while
     // advertising "settings" would read as an alarm rather than an invitation.
-    const QColor hc = m_settingsHover ? QColor (QStringLiteral ("#33d17a"))
-                                      : harmColor (frac);
+    const QColor hc = m_settingsHover ? m_settingsColour : harmColor (frac);
     const QRectF ring (240 - 28, 32 - 28, 56, 56);
 
     // ---- the ring:  <circle id="hArc" stroke-width="4" filter="url(#harmGlow)"/>
@@ -344,7 +369,7 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
 
         if (pass == Sharp)
         {
-            QColor guide (QStringLiteral ("#3b4350"));
+            QColor guide = m_guide;
             guide.setAlphaF (0.07f);
             g->setPen (QPen (guide, 3.0));
             g->drawEllipse (ring);
@@ -366,8 +391,8 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
         const double harmLen  = std::clamp (frac, 0.0, 1.0);
         const double limitLen = std::clamp (m_limitFrac, 0.0, 1.0);
         const QColor limitColour = m_settingsHover
-                                 ? QColor (QStringLiteral ("#33d17a"))
-                                 : QColor (QStringLiteral ("#ff2a44"));
+                                 ? m_settingsColour
+                                 : m_limit;
 
         if (limitLen <= 0.0005)
         {
@@ -484,15 +509,15 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
         // static hook guides — unfiltered in the design
         if (pass == Sharp)
         {
-            g->setPen (QPen (kTrack, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            g->setPen (QPen (m_track, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
             g->setBrush (Qt::NoBrush);
             for (const auto* p : { &m_outL.path, &m_outR.path, &m_inL.path, &m_inR.path })
                 g->drawPath (*p);
         }
 
         struct Bar { const Channel* ch; QColor bright, trail; };
-        const Bar bars[] { { &m_outL, kOutBright, kOutTrail }, { &m_outR, kOutBright, kOutTrail },
-                           { &m_inL,  kInBright,  kInTrail  }, { &m_inR,  kInBright,  kInTrail  } };
+        const Bar bars[] { { &m_outL, m_outBright, m_outTrail }, { &m_outR, m_outBright, m_outTrail },
+                           { &m_inL,  m_inBright,  m_inTrail  }, { &m_inR,  m_inBright,  m_inTrail  } };
 
         for (const auto& b : bars)
         {
@@ -551,18 +576,18 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
         sf.setBold (true);
         sf.setLetterSpacing (QFont::AbsoluteSpacing, 1.2);
         g->setFont (sf);
-        g->setPen (QColor (QStringLiteral ("#33d17a")));
+        g->setPen (m_settingsColour);
         g->drawText (QRectF (196, 20, 88, 20), Qt::AlignCenter, QStringLiteral ("SETTINGS"));
         g->setFont (f);
     }
     else if (schranz)
     {
-        g->setPen (QColor ("#ff2a44"));
+        g->setPen (m_limit);
         g->drawText (QRectF (200, 20, 80, 20), Qt::AlignCenter, QStringLiteral ("N/A"));
     }
     else
     {
-        g->setPen (frac >= 0.97 ? QColor ("#ff2a44") : kPct);
+        g->setPen (frac >= 0.97 ? m_limit : m_pct);
         g->drawText (QRectF (200, 20, 80, 20), Qt::AlignCenter,
                      QString::number (qRound (frac * 100)) + "%");
     }
@@ -571,7 +596,7 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
     f.setBold (false);
     f.setLetterSpacing (QFont::AbsoluteSpacing, 2);
     g->setFont (f);
-    g->setPen (kLabel);
+    g->setPen (m_label);
     g->drawText (QRectF (200, 43, 80, 10), Qt::AlignCenter, QStringLiteral ("HARM"));
 
     // ---- limiter ring scale ----------------------------------------------
@@ -585,7 +610,7 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
     f.setBold (false);
     f.setLetterSpacing (QFont::AbsoluteSpacing, 0);
     g->setFont (f);
-    g->setPen (kLabel);
+    g->setPen (m_label);
     const auto scaleText = [] (double v)
     {
         return (std::abs (v - std::round (v)) < 1.0e-6)
@@ -610,10 +635,10 @@ void OvMeterView::drawPod (QPainter* g, PodPass pass)
     f.setBold (true);
     f.setLetterSpacing (QFont::AbsoluteSpacing, 0);
     g->setFont (f);
-    g->setPen (kOutBright);
+    g->setPen (m_outBright);
     g->drawText (QRectF (0, 14, 12, 12), Qt::AlignLeft, QStringLiteral ("L"));
     g->drawText (QRectF (468, 14, 12, 12), Qt::AlignRight, QStringLiteral ("R"));
-    g->setPen (kInBright);
+    g->setPen (m_inBright);
     g->drawText (QRectF (0, 36, 12, 12), Qt::AlignLeft, QStringLiteral ("L"));
     g->drawText (QRectF (468, 36, 12, 12), Qt::AlignRight, QStringLiteral ("R"));
 }

@@ -119,6 +119,10 @@ Item {
             target: root.param
             function onValueChanged() { ring.requestPaint() }
         }
+        Connections {
+            target: root
+            function onAccentChanged() { ring.requestPaint() }
+        }
         Component.onCompleted: requestPaint()
     }
 

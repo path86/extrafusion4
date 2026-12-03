@@ -10,6 +10,7 @@
 // ============================================================
 #include <QQuickPaintedItem>
 #include <QImage>
+#include <QColor>
 
 #include "OvSource.h"   // OvMeters, the latched target
 #include "OvBallistics.h"   // ovb::Fall — the shared ballistics
@@ -33,6 +34,22 @@ class OvMeterView : public QQuickPaintedItem
     /// affordance: the ring keeps drawing, so it still reads as a meter.
     Q_PROPERTY(bool settingsHover READ settingsHover WRITE setSettingsHover NOTIFY settingsHoverChanged)
 
+    /// Skin colours.  OvHeader.qml binds these to OvTheme; the defaults are the
+    /// reference page's, so a C++-only instantiation still draws the old pod.
+    Q_PROPERTY(QColor outBright READ outBright WRITE setOutBright NOTIFY coloursChanged)
+    Q_PROPERTY(QColor outTrail  READ outTrail  WRITE setOutTrail  NOTIFY coloursChanged)
+    Q_PROPERTY(QColor inBright  READ inBright  WRITE setInBright  NOTIFY coloursChanged)
+    Q_PROPERTY(QColor inTrail   READ inTrail   WRITE setInTrail   NOTIFY coloursChanged)
+    Q_PROPERTY(QColor track     READ track     WRITE setTrack     NOTIFY coloursChanged)
+    Q_PROPERTY(QColor label     READ label     WRITE setLabel     NOTIFY coloursChanged)
+    Q_PROPERTY(QColor pct       READ pct       WRITE setPct       NOTIFY coloursChanged)
+    Q_PROPERTY(QColor settingsColour READ settingsColour WRITE setSettingsColour NOTIFY coloursChanged)
+    Q_PROPERTY(QColor guide     READ guide     WRITE setGuide     NOTIFY coloursChanged)
+    Q_PROPERTY(QColor harmGreen READ harmGreen WRITE setHarmGreen NOTIFY coloursChanged)
+    Q_PROPERTY(QColor harmAmber READ harmAmber WRITE setHarmAmber NOTIFY coloursChanged)
+    Q_PROPERTY(QColor harmRed   READ harmRed   WRITE setHarmRed   NOTIFY coloursChanged)
+    Q_PROPERTY(QColor limit     READ limit     WRITE setLimit     NOTIFY coloursChanged)
+
 public:
     explicit OvMeterView (QQuickItem* parent = nullptr);
 
@@ -42,11 +59,40 @@ public:
     bool settingsHover() const { return m_settingsHover; }
     void setSettingsHover (bool);
 
+    QColor outBright() const { return m_outBright; }
+    QColor outTrail() const  { return m_outTrail; }
+    QColor inBright() const  { return m_inBright; }
+    QColor inTrail() const   { return m_inTrail; }
+    QColor track() const     { return m_track; }
+    QColor label() const     { return m_label; }
+    QColor pct() const       { return m_pct; }
+    QColor settingsColour() const { return m_settingsColour; }
+    QColor guide() const     { return m_guide; }
+    QColor harmGreen() const { return m_harmGreen; }
+    QColor harmAmber() const { return m_harmAmber; }
+    QColor harmRed() const   { return m_harmRed; }
+    QColor limit() const     { return m_limit; }
+
+    void setOutBright (const QColor&);
+    void setOutTrail (const QColor&);
+    void setInBright (const QColor&);
+    void setInTrail (const QColor&);
+    void setTrack (const QColor&);
+    void setLabel (const QColor&);
+    void setPct (const QColor&);
+    void setSettingsColour (const QColor&);
+    void setGuide (const QColor&);
+    void setHarmGreen (const QColor&);
+    void setHarmAmber (const QColor&);
+    void setHarmRed (const QColor&);
+    void setLimit (const QColor&);
+
     void paint (QPainter*) override;
 
 signals:
     void engineChanged();
     void settingsHoverChanged();
+    void coloursChanged();
 
     /// Emitted when a fresh measurement has arrived; the view advances and
     /// repaints once for it.
@@ -56,6 +102,24 @@ private:
     void advance (double dtSeconds);
 
     bool m_settingsHover = false;
+
+    QColor m_outBright { QStringLiteral ("#fa3c7f") };
+    QColor m_outTrail  { QStringLiteral ("#6f2946") };
+    QColor m_inBright  { QStringLiteral ("#23ecd7") };
+    QColor m_inTrail   { QStringLiteral ("#155d58") };
+    QColor m_track     { QStringLiteral ("#2c313b") };
+    QColor m_label     { QStringLiteral ("#7a8290") };
+    QColor m_pct       { QStringLiteral ("#f2f4f8") };
+    QColor m_settingsColour { QStringLiteral ("#33d17a") };
+    QColor m_guide     { QStringLiteral ("#3b4350") };
+    QColor m_harmGreen { QStringLiteral ("#23ecd7") };
+    QColor m_harmAmber { QStringLiteral ("#f0a23b") };
+    QColor m_harmRed   { QStringLiteral ("#fa3c7f") };
+    QColor m_limit     { QStringLiteral ("#ff2a44") };
+
+    /// A colour changed: drop the cached glow layers, repaint, notify QML.
+    void invalidateColours();
+    QColor harmColor (double f) const;
 
     /// The pod graphics.  `glowOnly` marks the pre-blur pass that produces the
     /// feGaussianBlur halo drawn underneath the sharp layer.

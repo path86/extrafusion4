@@ -27,8 +27,8 @@ Tools/      developer tools that are not built into the product
   preview-server/  the debug server the WebView editor talks to
 Scripts/    task scripts — demo, packaging, Windows and VM deployment
 Assets/     data that ships or documents the product
-  presets/    factory and user .hinj
-  reference/  the original web UI, kept for comparison
+  presets/    factory and user .ehps
+  skins/      .ehv themes, .ehps factory preset, legacy customizer (see README)
   ov_shaders/ generated shader bundle manifest
   docs/       changelogs and build notes
 Build/      all build output (git-ignored, except dist-win/): the product
@@ -44,7 +44,7 @@ whichever directory the build tree is in.
 ## Product identity
 
 Identical to the original plug-in, so a session saved with the old build loads
-in this one without remapping, and `.hinj` presets work in both directions:
+in this one without remapping, and `.ehps` presets work in both directions:
 
 | | value |
 |---|---|
@@ -106,8 +106,43 @@ ninja vst3   ninja vst2   ninja lv2   ninja standalone
 ninja preview      # overteon-qml-preview, the UI without a host
 ninja tools        # ovctl and the headless meter/analyser checks
 ninja package      # Build/packages/<build name>.zip
+ninja build        # all formats + Standalone (not preview/tools)
 ninja              # everything
 ```
+
+### Install targets
+
+From the build tree:
+
+```sh
+ninja build
+ninja install_user
+sudo ninja install_system
+ninja install_all
+```
+
+From the checkout, use `-C`:
+
+```sh
+ninja -C Build/host build
+ninja -C Build/host install_user
+sudo ninja -C Build/host install_system
+ninja -C Build/host install_all
+```
+
+| target | scope |
+|---|---|
+| `install_user` | `~/.vst3`, `~/.vst`, `~/.lv2`, `~/.local/bin` on Linux; `~/Library/Audio/Plug-Ins/...` on macOS; `%LOCALAPPDATA%` on Windows |
+| `install_system` | `/usr/local/lib/{vst3,vst,lv2}` + `/usr/local/bin` on Linux; `/Library/Audio/Plug-Ins/...` + `/Applications` on macOS; Common Files + Program Files on Windows; needs root/admin |
+| `install_all` | user scope; additionally system scope when run as root. As a normal user it installs user and prints how to do the system part |
+
+The copy rules are in `Scripts/install-targets.cmake`; VST2 is installed
+under the host-friendly name (`eHarmful.so`/`.dll`/`.vst`) even though JUCE's
+product artefact is `libeHarmful.so`.
+
+There is intentionally no `build.ninja` at the repository root: CMake generates
+it in the build directory. Run the commands inside `Build/host`, or pass
+`-C Build/host` from the checkout.
 
 Each format target builds the shared code plus that one format. JUCE's own
 targets (`eHarmful_VST3`, `eHarmful_LV2`, `eHarmful_VST`, `eHarmful_Standalone`)

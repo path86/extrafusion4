@@ -160,7 +160,7 @@ Item {
                 const w = width, h = height
                 const px = (w - bar.pitW) / 2
                 const pitX0 = px, pitX1 = px + bar.pitW
-                ctx.fillStyle = "#1c1f26"
+                ctx.fillStyle = OvTheme.bg2
                 ctx.beginPath()
                 if (root.headerTop) {
                     // left block: up to the trapezoid's top-left edge
@@ -195,6 +195,10 @@ Item {
             }
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
+            Connections {
+                target: OvTheme
+                function onBg2Changed() { sideFill.requestPaint() }
+            }
         }
 
         // ---- title (left) ------------------------------------------------

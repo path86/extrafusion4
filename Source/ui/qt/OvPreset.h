@@ -1,6 +1,6 @@
 #pragma once
 // ============================================================
-//  OvPreset — read a .hinj preset written by the plug-in.
+//  OvPreset — read a .ehps preset written by the plug-in.
 //
 //  The format is JUCE's APVTS state dump: a root element holding one PARAM child
 //  per parameter, with the id and the scaled value as attributes,
@@ -67,7 +67,7 @@ inline std::string attr (const std::string& element, const std::string& name)
     return {};
 }
 
-/// Parse a .hinj file.  Returns an empty map on failure; `error` says why.
+/// Parse a .ehps file.  Returns an empty map on failure; `error` says why.
 inline Values read (const std::string& path, std::string* error = nullptr)
 {
     Values out;

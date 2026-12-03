@@ -160,7 +160,7 @@ Item {
     // ---- dim layer -------------------------------------------------------
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba (8 / 255, 9 / 255, 12 / 255, 0.72)
+        color: OvTheme.alpha (OvTheme.bg, 0.72)
         MouseArea {
             anchors.fill: parent
             onClicked: root.close()
@@ -173,7 +173,7 @@ Item {
         width: 520
         height: content.implicitHeight + 44
         anchors.centerIn: parent
-        color: "#14161c"
+        color: OvTheme.bg2
         border.color: OvTheme.line
         radius: 10
 
@@ -382,6 +382,94 @@ Item {
                             defaultFlashTimer.restart()
                         }
                     }
+                }
+            }
+
+            // ---- skin ----------------------------------------------------
+            //
+            // OvSkin reads the customizer's JSON (or the whole customizer
+            // HTML, as text) from the skin folder and rebinds OvTheme.  There
+            // is no picker on purpose: a file dialog inside a host's window is
+            // a modal the host does not own.  OPEN FOLDER + RELOAD is the
+            // workflow, and EHARMFUL_SKIN can point anywhere for scripts.
+            Rectangle { width: parent.width; height: 1; color: OvTheme.line }
+
+            Column {
+                width: parent.width
+                spacing: 6
+
+                Text {
+                    text: "SKIN"
+                    color: OvTheme.dim
+                    font.family: OvTheme.uiFont
+                    font.pixelSize: 10
+                    font.letterSpacing: 1.4
+                }
+
+                Row {
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "PALETTE"
+                        color: OvTheme.dim
+                        font.family: OvTheme.uiFont
+                        font.pixelSize: 11
+                        font.letterSpacing: 0.6
+                        width: 150
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 300
+                        text: OvSkin.hasSkin ? OvSkin.sourceName : "DEFAULT"
+                        color: OvSkin.hasSkin ? OvTheme.ink : OvTheme.faint
+                        font.family: OvTheme.uiFont
+                        font.pixelSize: 10
+                        elide: Text.ElideMiddle
+                    }
+                }
+
+                Row {
+                    spacing: 6
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "FOLDER"
+                        color: OvTheme.dim
+                        font.family: OvTheme.uiFont
+                        font.pixelSize: 11
+                        font.letterSpacing: 0.6
+                        width: 150
+                    }
+                    WinChip {
+                        label: "RELOAD"
+                        onClicked: OvSkin.reload()
+                    }
+                    WinChip {
+                        label: "DEFAULT"
+                        onClicked: OvSkin.clear()
+                    }
+                    WinChip {
+                        label: "OPEN FOLDER"
+                        onClicked: OvSkin.openFolder()
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: OvSkin.status + "\n" + OvSkin.folderPath
+                    color: OvTheme.faint
+                    font.family: OvTheme.uiFont
+                    font.pixelSize: 9
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
+                    width: parent.width
+                    text: "Drop the customizer's .html or a .json skin in the folder, then RELOAD. "
+                        + "EHARMFUL_SKIN=/path/to/skin points at one file directly."
+                    color: OvTheme.faint
+                    font.family: OvTheme.uiFont
+                    font.pixelSize: 9
+                    wrapMode: Text.WordWrap
                 }
             }
 

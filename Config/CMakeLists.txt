@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 # can be installed and loaded side by side in the same host:
 #   * own LV2 URI / bundle id / plug-in code
 #   * own bundle + product name (eHarmful.lv2, eHarmful.vst3)
-#   * identical parameter IDs, so .hinj presets stay interchangeable.
+#   * identical parameter IDs, so .ehps presets stay interchangeable.
 project(eHarmful VERSION 0.0.2)
 
 # The public version string.  CMake versions must be numeric (they feed the
@@ -247,6 +247,7 @@ if(OVERTEON_PREVIEW_ONLY)
         ../Source/ui/qt/OvMeterView.cpp
         ../Source/ui/qt/OvSeamFrost.cpp ../Source/ui/qt/OvBlurTest.cpp
         ../Source/ui/qt/OvFrost.cpp
+        ../Source/ui/qt/OvSkin.cpp
         ../Source/ui/qt/OvCryptoShim.cpp
         ../Source/ui/qt/ov_ui.qrc
         ${OVERTEON_SHADER_QRC})
@@ -504,6 +505,7 @@ if(OVERTEON_QT_UI)
         ../Source/ui/qt/OvSeamFrost.cpp ../Source/ui/qt/OvBlurTest.cpp
         ../Source/ui/qt/OvFrost.cpp
         ../Source/ui/qt/OvQmlEditor.cpp
+        ../Source/ui/qt/OvSkin.cpp
         ../Source/ui/qt/OvQtComponent.cpp
         ../Source/ui/qt/OvQtLog.cpp
 
@@ -756,6 +758,7 @@ if(OVERTEON_QT_UI)
         ../Source/ui/qt/OvMeterView.cpp
         ../Source/ui/qt/OvSeamFrost.cpp ../Source/ui/qt/OvBlurTest.cpp
         ../Source/ui/qt/OvFrost.cpp
+        ../Source/ui/qt/OvSkin.cpp
         ../Source/ui/qt/OvCryptoShim.cpp
         ../Source/ui/qt/ov_ui.qrc
         ${OVERTEON_SHADER_QRC})
@@ -775,10 +778,12 @@ if(OVERTEON_QT_UI)
     # thread copies incoming frames into a JUCE buffer and calls processBlock(),
     # exactly as a host would, and both spectrum taps are read from inside the
     # DSP.  Parameters, presets and meters come from the same APVTS the plug-in
-    # uses, so ovctl and .hinj files drive the real thing.
+    # uses, so ovctl and .ehps files drive the real thing.
     target_sources(overteon-qml-preview PRIVATE
         ../Source/src/OverteonProcessor.cpp
+        ../Source/src/OvRuntimeLog.cpp
         ../Source/ui/qt/OvJuceSource.cpp
+        ../Source/ui/qt/OvQtLog.cpp
         # createEditor() is part of the processor; the preview never opens the
         # editor, but the symbol has to link.
         ../Source/ui/qt/OvQmlEditor.cpp ../Source/ui/qt/OvQtComponent.cpp)
@@ -972,12 +977,67 @@ foreach(_ov_entry "vst3:eHarmful_VST3" "vst2:eHarmful_VST"
     list(GET _ov_split 1 _ov_target)
     if(TARGET ${_ov_target})
         add_custom_target(${_ov_alias} DEPENDS ${_ov_target})
+
+        # Stable, easy-to-find standalone path: the product directory carries
+        # a configure timestamp, which makes "where is the Standalone?" a
+        # recurring question.  A copy in <build>/Standalone/ never moves.
+        if(_ov_alias STREQUAL "standalone")
+            add_custom_command(TARGET ${_ov_target} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/Standalone"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "$<TARGET_FILE:${_ov_target}>"
+                        "${CMAKE_BINARY_DIR}/Standalone/$<TARGET_FILE_NAME:${_ov_target}>")
+        endif()
     endif()
 endforeach()
 
 if(TARGET overteon-qml-preview)
     add_custom_target(preview DEPENDS overteon-qml-preview)
 endif()
+
+# ---------------------------------------------------------------------------
+#  build / install targets
+#
+#      ninja build            every format + Standalone
+#      ninja install_user     current user's VST3/VST2/LV2/Standalone
+#      ninja install_system   /usr/local (Linux), /Library (macOS), Common
+#                             Files (Windows); needs root/admin
+#      ninja install_all      user; system too when run as root
+#
+#  Run from the build tree, or from the checkout with -C Build/host:
+#
+#      cmake -S . -B Build/host -G Ninja
+#      ninja -C Build/host build
+#      ninja -C Build/host install_user
+#      sudo ninja -C Build/host install_system
+#      ninja -C Build/host install_all
+#
+#  The actual copy rules live in Scripts/install-targets.cmake so the same
+#  scope logic works for native Linux, macOS and Windows builds.
+# ---------------------------------------------------------------------------
+set(_ov_build_deps)
+foreach(_fmt ${PLUGIN_FORMATS})
+    if(TARGET eHarmful_${_fmt})
+        list(APPEND _ov_build_deps eHarmful_${_fmt})
+    endif()
+endforeach()
+
+if(_ov_build_deps)
+    add_custom_target(build DEPENDS ${_ov_build_deps})
+endif()
+
+set(OVERTEON_INSTALL_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/../Scripts/install-targets.cmake")
+foreach(_ov_scope user system all)
+    add_custom_target(install_${_ov_scope}
+        COMMAND ${CMAKE_COMMAND}
+                -DOV_SCOPE=${_ov_scope}
+                "-DOV_PRODUCT_DIR=${OVERTEON_PRODUCT_DIR}"
+                -P "${OVERTEON_INSTALL_SCRIPT}"
+        DEPENDS ${_ov_build_deps}
+        COMMENT "Installing eHarmful (${_ov_scope})"
+        VERBATIM)
+endforeach()
+
 
 # ovctl and the headless checks: POSIX-only, and nothing a release build needs,
 # so they get one target of their own rather than being in every format build.

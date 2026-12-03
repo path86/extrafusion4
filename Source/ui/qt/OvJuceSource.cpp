@@ -343,7 +343,7 @@ int OvJuceSource::driveModeIndex() const
 
 // ------------------------------------------------------------
 //  Presets — same on-disk format and layout as the WebView editor:
-//  <bundle>/presets/{Factory,User}/*.hinj
+//  <bundle>/presets/{Factory,User}/*.ehps
 // ------------------------------------------------------------
 juce::File OvJuceSource::presetsDirectory() const
 {
@@ -380,7 +380,7 @@ juce::File OvJuceSource::presetRoot() const
 
 void OvJuceSource::ensureDefaultPreset (const juce::File& root) const
 {
-    const auto def = root.getChildFile ("Factory").getChildFile ("default.hinj");
+    const auto def = root.getChildFile ("Factory").getChildFile ("default.ehps");
     if (def.existsAsFile()) return;
     if (auto xml = proc.apvts.copyState().createXml())
         xml->writeTo (def);
@@ -406,7 +406,7 @@ namespace
                      juce::File::findDirectories | juce::File::ignoreHiddenFiles))
             dirs.add (e.getFile());
 
-        for (auto& e : juce::RangedDirectoryIterator (dir, false, "*.hinj",
+        for (auto& e : juce::RangedDirectoryIterator (dir, false, "*.ehps",
                      juce::File::findFiles | juce::File::ignoreHiddenFiles))
             files.add (e.getFile());
 
@@ -463,7 +463,7 @@ bool OvJuceSource::loadPresetNamed (const std::string& folder, const std::string
         dir = dir.getChildFile (part);
     }
 
-    auto f = dir.getChildFile (qs (name) + ".hinj");
+    auto f = dir.getChildFile (qs (name) + ".ehps");
     if (! f.isAChildOf (base) || ! f.existsAsFile()) return false;
     applyPresetFile (f);
     if (presetNameChanged) presetNameChanged (qs (name));
@@ -472,7 +472,7 @@ bool OvJuceSource::loadPresetNamed (const std::string& folder, const std::string
 
 void OvJuceSource::openLoadDialog()
 {
-    chooser = std::make_unique<juce::FileChooser> ("Load preset", presetRoot(), "*.hinj");
+    chooser = std::make_unique<juce::FileChooser> ("Load preset", presetRoot(), "*.ehps");
     chooser->launchAsync (juce::FileBrowserComponent::openMode
                         | juce::FileBrowserComponent::canSelectFiles,
         [this] (const juce::FileChooser& fc)
@@ -488,16 +488,16 @@ void OvJuceSource::openSaveDialog()
 {
     auto initial = presetRoot()
         .getChildFile ("User")
-        .getChildFile ("user-preset.hinj");
+        .getChildFile ("user-preset.ehps");
 
-    chooser = std::make_unique<juce::FileChooser> ("Save preset as", initial, "*.hinj");
+    chooser = std::make_unique<juce::FileChooser> ("Save preset as", initial, "*.ehps");
     chooser->launchAsync (juce::FileBrowserComponent::saveMode
                         | juce::FileBrowserComponent::warnAboutOverwriting,
         [this] (const juce::FileChooser& fc)
         {
             const auto f = fc.getResult();
             if (f == juce::File()) return;
-            const auto target = f.withFileExtension ("hinj");
+            const auto target = f.withFileExtension ("ehps");
             if (auto xml = proc.apvts.copyState().createXml())
                 xml->writeTo (target);
             if (presetNameChanged)

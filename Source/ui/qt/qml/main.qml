@@ -239,6 +239,17 @@ Item {
                     engine: root.engine
                     prefix: "sc"
                     accent: OvTheme.sc
+
+                    // Skin plot palette (OvTheme binds to OvSkin).  The QML
+                    // background/controls and the C++ grid come from the same
+                    // tokens, so one skin switch repaints both.
+                    plotBg: OvTheme.bg
+                    gridMinor: OvTheme.gridMinor
+                    gridMajor: OvTheme.gridMajor
+                    gridZero: OvTheme.gridZero
+                    gridLine: OvTheme.gridLine
+                    gridText: OvTheme.gridText
+                    spectrumBase: OvTheme.pq
                     headerTop: true
                     glow: root.outLight * root.outLight   // --light = level^2
                     // Detector for this half's analyser, from the Settings
@@ -264,6 +275,17 @@ Item {
                     engine: root.engine
                     prefix: "pq"
                     accent: OvTheme.pq
+
+                    // Skin plot palette (OvTheme binds to OvSkin).  The QML
+                    // background/controls and the C++ grid come from the same
+                    // tokens, so one skin switch repaints both.
+                    plotBg: OvTheme.bg
+                    gridMinor: OvTheme.gridMinor
+                    gridMajor: OvTheme.gridMajor
+                    gridZero: OvTheme.gridZero
+                    gridLine: OvTheme.gridLine
+                    gridText: OvTheme.gridText
+                    spectrumBase: OvTheme.pq
                     headerTop: false
                     glow: root.inLight * root.inLight
                     specPeak: root.engine ? root.engine.lowerMode === 1 : false
@@ -468,6 +490,10 @@ Item {
 
         Canvas {
             id: gripInk
+            Connections {
+                target: OvTheme
+                function onFaintChanged() { gripInk.requestPaint() }
+            }
             anchors.fill: parent
             onPaint: {
                 const ctx = getContext ("2d")
@@ -522,6 +548,11 @@ Item {
 
     OvAbout { id: about; engine: root.engine }
     OvSettings { id: settings; engine: root.engine }
+
+    // The Theme Manager is intentionally unlisted.  Ctrl+Shift+Alt+T is wired
+    // in C++ (OvQmlEditor / preview main) so it also works while a text field
+    // has focus; the QML object is found by objectName.
+    OvThemeManager { id: themeManager }
 
     readonly property int driveMode: {
         if (! engine) return 1
@@ -604,11 +635,11 @@ Item {
                 y: index * 100
                 width: ruler.width
                 height: 1
-                Rectangle { width: parent.width; height: 1; color: "#66ff8800" }
+                Rectangle { width: parent.width; height: 1; color: "#668FD8E8" }
                 Text {
                     x: 2; y: -14
                     text: "" + (index * 100)
-                    color: "#ffcc00"; font.pixelSize: 13; font.bold: true
+                    color: "#8FD8E8"; font.pixelSize: 13; font.bold: true
                 }
             }
         }

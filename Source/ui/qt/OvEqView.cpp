@@ -60,15 +60,9 @@ namespace
     // grab radius while the editor still decided the pointer had "walked away".
     constexpr double kNodeHitRadius = 12.0;
 
-    const QColor kBg      ("#16181d");
-    // The grid was lifted a step: at the old values the faded ends of the
-    // lines disappeared entirely on a dark display.  These are still quiet
-    // enough to sit behind the curve.
-    const QColor kMinor   ("#252a34");
-    const QColor kMajor   ("#313844");
-    const QColor kZero    ("#3c4553");
-    const QColor kHLine   ("#282e38");
-    const QColor kLabel   ("#4a525f");
+    // The plot palette is not fixed any more: OvSkin binds plotBg / gridMinor /
+    // gridMajor / gridZero / gridLine / gridText through Q_PROPERTYs, so the
+    // cached background and overlay rebuild when the skin changes.
 
     // The fixed frequency set of the EQ grid.  Shared by the background
     // renderer and the cursor hint, so the two cannot draw different lines.
@@ -341,6 +335,48 @@ void OvEqView::setHeaderTop (bool t)
     m_headerTop = t;
     emit headerTopChanged();
     m_dirty = true;
+}
+
+void OvEqView::setPlotBg (const QColor& c)
+{
+    if (c == m_plotBg) return;
+    m_plotBg = c; m_dirty = true; emit coloursChanged();
+}
+
+void OvEqView::setGridMinor (const QColor& c)
+{
+    if (c == m_gridMinor) return;
+    m_gridMinor = c; m_dirty = true; emit coloursChanged();
+}
+
+void OvEqView::setGridMajor (const QColor& c)
+{
+    if (c == m_gridMajor) return;
+    m_gridMajor = c; m_dirty = true; emit coloursChanged();
+}
+
+void OvEqView::setGridZero (const QColor& c)
+{
+    if (c == m_gridZero) return;
+    m_gridZero = c; m_dirty = true; emit coloursChanged();
+}
+
+void OvEqView::setGridLine (const QColor& c)
+{
+    if (c == m_gridLine) return;
+    m_gridLine = c; m_dirty = true; emit coloursChanged();
+}
+
+void OvEqView::setGridText (const QColor& c)
+{
+    if (c == m_gridText) return;
+    m_gridText = c; m_dirty = true; emit coloursChanged();
+}
+
+void OvEqView::setSpectrumBase (const QColor& c)
+{
+    if (c == m_spectrumBase) return;
+    m_spectrumBase = c; m_dirty = true; emit coloursChanged();
 }
 
 void OvEqView::setSpecNoInterp (bool on)
@@ -680,7 +716,7 @@ public:
     ///   * the gradient was never applied at all: both ends used the accent, so
     ///     the fill did not fade into the section's teal at the bottom.
     int rebuild (const QVector<QPointF>& top, double bottom, double topOfRamp,
-                 const QColor& accent)
+                 const QColor& accent, const QColor& base)
     {
         QSGGeometry* geom = geometry();
         const int n = top.size();
@@ -697,10 +733,9 @@ public:
         // The painter path's gradient, in 0..1:
         //     QLinearGradient grad (0, top, 0, bottom)
         //     setColorAt (0.0, accent   @ .18)
-        //     setColorAt (1.0, #43d9c4 @ 0)
-        const QColor teal (QStringLiteral ("#43d9c4"));
+        //     setColorAt (1.0, spectrumBase (pq) @ 0)
         const double ar = accent.redF(),   ag = accent.greenF(),   ab = accent.blueF();
-        const double tr = teal.redF(),     tg = teal.greenF(),     tb = teal.blueF();
+        const double tr = base.redF(),     tg = base.greenF(),     tb = base.blueF();
         const double span = std::max (1e-6, bottom - topOfRamp);
 
         auto put = [&] (QSGGeometry::ColoredPoint2D& vx, const QPointF& p, double y)
@@ -887,9 +922,9 @@ QSGNode* OvEqView::updatePaintNode (QSGNode* old, UpdatePaintNodeData*)
     node->updateLayer (window(), node->background, layers.background, full);
     node->updateLayer (window(), node->light, layers.light, layers.lightRect);
     const int vertices = ovEnvFlag ("OVERTEON_ONLYBG")
-        ? node->spectrum.rebuild ({}, 0.0, 1.0, layers.accent)
+        ? node->spectrum.rebuild ({}, 0.0, 1.0, layers.accent, m_spectrumBase)
         : node->spectrum.rebuild (layers.spectrum, layers.spectrumBottom,
-                                  layers.spectrumTop, layers.accent);
+                                  layers.spectrumTop, layers.accent, m_spectrumBase);
     node->showSpectrum (vertices > 0);
 
     float spec[ovspec::kBins] = {};
@@ -1098,7 +1133,8 @@ const QImage& OvEqView::backgroundImage (double w, double h, double top,
                             .arg (w, 0, 'f', 2).arg (h, 0, 'f', 2)
                             .arg (top, 0, 'f', 2).arg (bottom, 0, 'f', 2)
                             .arg (m_rangeDb).arg (accent.name())
-                            .arg (int (m_headerTop)).arg (inactiveOpacity(), 0, 'f', 3);
+                            .arg (int (m_headerTop)).arg (inactiveOpacity(), 0, 'f', 3)
+                        + QStringLiteral ("|") + colourKey();
     if (m_bgKey == key && ! m_bg.isNull())
         return m_bg;
 
@@ -1113,7 +1149,7 @@ const QImage& OvEqView::backgroundImage (double w, double h, double top,
     g.setRenderHint (QPainter::Antialiasing, true);
     g.setRenderHint (QPainter::TextAntialiasing, true);
     g.scale (dpr, dpr);
-    g.fillRect (QRectF (0, 0, w, h), kBg);
+    g.fillRect (QRectF (0, 0, w, h), m_plotBg);
 
     // ---- vertical frequency grid: full height, so both EQ sections read
     //      as one continuous background (exactly like the canvas version)
@@ -1138,13 +1174,13 @@ const QImage& OvEqView::backgroundImage (double w, double h, double top,
         return QPen (QBrush (grad), 1.0);
     };
 
-    g.setPen (fadePen (kMinor, QPointF (0, 0), QPointF (0, h)));
+    g.setPen (fadePen (m_gridMinor, QPointF (0, 0), QPointF (0, h)));
     for (int f : kGridMinors)
     {
         const double x = toX (f, w);
         g.drawLine (QPointF (x, 0), QPointF (x, h));
     }
-    g.setPen (fadePen (kMajor, QPointF (0, 0), QPointF (0, h)));
+    g.setPen (fadePen (m_gridMajor, QPointF (0, 0), QPointF (0, h)));
     for (int f : kGridMajors)
     {
         const double x = toX (f, w);
@@ -1156,7 +1192,7 @@ const QImage& OvEqView::backgroundImage (double w, double h, double top,
     for (double db = -m_rangeDb; db <= m_rangeDb + 1e-6; db += step)
     {
         const double y = toY (db, h, m_rangeDb, top, bottom);
-        g.setPen (fadePen (std::abs (db) < 1e-6 ? kZero : kHLine,
+        g.setPen (fadePen (std::abs (db) < 1e-6 ? m_gridZero : m_gridLine,
                            QPointF (0, 0), QPointF (w, 0)));
         g.drawLine (QPointF (0, y), QPointF (w, y));
     }
@@ -1166,7 +1202,7 @@ const QImage& OvEqView::backgroundImage (double w, double h, double top,
     f9.setPixelSize (9);
     f9.setFamily (QStringLiteral ("Inter"));
     g.setFont (f9);
-    g.setPen (kLabel);
+    g.setPen (m_gridText);
     static const int labels[] = { 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
     static const char* labelText[] = { "20", "50", "100", "200", "500", "1k",
                                        "2k", "5k", "10k", "20k" };
@@ -1386,7 +1422,7 @@ void OvEqView::paintContent (QPainter* g, double w, double h,
 
         QLinearGradient grad (0, top, 0, bottom);
         QColor gc = accent; gc.setAlphaF (0.18f);
-        QColor gc0 = QColor ("#43d9c4"); gc0.setAlphaF (0.0f);
+        QColor gc0 = m_spectrumBase; gc0.setAlphaF (0.0f);
         grad.setColorAt (0.0, gc);
         grad.setColorAt (1.0, gc0);
         g->fillPath (sp, grad);
@@ -1418,6 +1454,14 @@ void OvEqView::paintContent (QPainter* g, double w, double h,
     OV_MARK ("frost");
 }
 
+QString OvEqView::colourKey() const
+{
+    return m_plotBg.name() + QLatin1Char (',') + m_gridMinor.name()
+         + QLatin1Char (',') + m_gridMajor.name() + QLatin1Char (',')
+         + m_gridZero.name() + QLatin1Char (',') + m_gridLine.name()
+         + QLatin1Char (',') + m_gridText.name();
+}
+
 // Everything that does not depend on the spectrum, rendered once into a
 // transparent layer.  Blitted over the spectrum on every repaint, which is what
 // makes a plot repaint cheap: the spectrum path is the only thing rebuilt.
@@ -1441,7 +1485,7 @@ const QImage& OvEqView::overlayImage (double w, double h, double top,
                             .arg (top, 0, 'f', 2).arg (bottom, 0, 'f', 2)
                             .arg (m_rangeDb).arg (accent.name())
                             .arg (int (m_headerTop)).arg (inactiveOpacity(), 0, 'f', 3)
-                        + curveCacheKeyTag();
+                        + colourKey() + QStringLiteral ("|") + curveCacheKeyTag();
     if (m_overlayKey == key && ! m_overlay.isNull())
         return m_overlay;
     m_overlayKey = key;
@@ -1988,7 +2032,7 @@ void OvEqView::paintOverlay (QPainter* g, double w, double h,
     nf.setPixelSize (10);
     nf.setBold (true);
     g->setFont (nf);
-    g->setPen (kBg);
+    g->setPen (m_plotBg);
     for (int i = 0; i < 5; ++i)
     {
         const auto& b = m_bands[i];
@@ -2012,7 +2056,7 @@ void OvEqView::paintOverlay (QPainter* g, double w, double h,
             g->drawEllipse (QPointF (b.x, b.y), r, r);
         }
 
-        g->setPen (kBg);
+        g->setPen (m_plotBg);
         g->drawText (QRectF (b.x - 6, b.y - 6, 12, 12), Qt::AlignCenter,
                      QString::number (i + 1));
     }

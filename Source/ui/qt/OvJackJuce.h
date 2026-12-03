@@ -22,7 +22,7 @@
 //
 //  The parameter table, preset loading and the meter values come from
 //  OvJuceSource, i.e. the plug-in's own APVTS — so ovctl drives the same
-//  parameters the DSP reads, and a .hinj file sets what the plug-in would set.
+//  parameters the DSP reads, and a .ehps file sets what the plug-in would set.
 // ============================================================
 #include "OvEnv.h"
 #include "OvJuceSource.h"

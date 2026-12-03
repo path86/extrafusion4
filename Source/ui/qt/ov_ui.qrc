@@ -22,6 +22,7 @@
         <file alias="OvSoloHud.qml">qml/OvSoloHud.qml</file>
         <file alias="OvAbout.qml">qml/OvAbout.qml</file>
         <file alias="OvSettings.qml">qml/OvSettings.qml</file>
+        <file alias="OvThemeManager.qml">qml/OvThemeManager.qml</file>
     </qresource>
     <qresource prefix="/res">
         <file alias="Inter-Regular.ttf">res/Inter-Regular.ttf</file>
