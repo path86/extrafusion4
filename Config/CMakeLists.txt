@@ -264,7 +264,7 @@ message(STATUS "eHarmful products: ${OVERTEON_PRODUCT_DIR}")
 if(OVERTEON_PREVIEW_ONLY)
     set(CMAKE_AUTOMOC ON)
     set(CMAKE_AUTORCC ON)
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets QuickWidgets ShaderTools)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets QuickWidgets ShaderTools OpenGL)
     ov_configure_qt_shaders()
     set(CMAKE_CXX_STANDARD 17)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -552,7 +552,7 @@ set_target_properties(eHarmful PROPERTIES
 #  The DSP, parameters and host integration stay JUCE; the editor is Qt.
 # ---------------------------------------------------------------------------
 if(OVERTEON_QT_UI)
-    find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets QuickWidgets ShaderTools Network)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Core Gui Qml Quick Widgets QuickWidgets ShaderTools Network OpenGL)
 
     # Standalone .ehv theme generator.  Qt only: no JUCE, no audio engine, so it
     # can be run on its own and writes the same files as the editor's Theme
@@ -1127,6 +1127,9 @@ foreach(_fmt ${PLUGIN_FORMATS})
         list(APPEND _ov_build_deps eHarmful_${_fmt})
     endif()
 endforeach()
+if(TARGET ehv-generator)
+    list(APPEND _ov_build_deps ehv-generator)
+endif()
 
 if(_ov_build_deps)
     add_custom_target(build DEPENDS ${_ov_build_deps})
