@@ -315,10 +315,27 @@ if(OVERTEON_PREVIEW_ONLY)
 
     add_executable(ehv-generator
         ../Source/ui/qt/generator/main.cpp
+        ../Source/ui/qt/OvEngine.cpp
+        ../Source/ui/qt/OvPointer.cpp
+        ../Source/ui/qt/OvParam.cpp
+        ../Source/ui/qt/OvEqView.cpp
+        ../Source/ui/qt/OvFogSource.cpp
+        ../Source/ui/qt/OvFrameProbe.cpp
+        ../Source/ui/qt/OvMeterView.cpp
+        ../Source/ui/qt/OvSeamFrost.cpp
+        ../Source/ui/qt/OvBlurTest.cpp
+        ../Source/ui/qt/OvFrost.cpp
         ../Source/ui/qt/OvSkin.cpp
-        ../Source/ui/qt/ov_ui.qrc)
-    target_include_directories(ehv-generator PRIVATE ../Source/ui/qt)
-    target_link_libraries(ehv-generator PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+        ../Source/ui/qt/OvCryptoShim.cpp
+        ../Source/ui/qt/ov_ui.qrc
+        ${OVERTEON_SHADER_QRC})
+    target_include_directories(ehv-generator PRIVATE
+        ../Source/ui/qt ../Source/ui/qt/generator)
+    target_link_libraries(ehv-generator PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::OpenGL)
+    target_compile_definitions(ehv-generator PRIVATE
+        OVERTEON_QT_UI=1 OVERTEON_VERSION="${EHARMFUL_DISPLAY_VERSION}")
+    add_dependencies(ehv-generator overteon_shaders)
     set_target_properties(ehv-generator PROPERTIES
         AUTOMOC ON AUTORCC ON
         RUNTIME_OUTPUT_DIRECTORY "${OVERTEON_PRODUCT_DIR}")
@@ -542,10 +559,27 @@ if(OVERTEON_QT_UI)
     # Manager.
     add_executable(ehv-generator
         ../Source/ui/qt/generator/main.cpp
+        ../Source/ui/qt/OvEngine.cpp
+        ../Source/ui/qt/OvPointer.cpp
+        ../Source/ui/qt/OvParam.cpp
+        ../Source/ui/qt/OvEqView.cpp
+        ../Source/ui/qt/OvFogSource.cpp
+        ../Source/ui/qt/OvFrameProbe.cpp
+        ../Source/ui/qt/OvMeterView.cpp
+        ../Source/ui/qt/OvSeamFrost.cpp
+        ../Source/ui/qt/OvBlurTest.cpp
+        ../Source/ui/qt/OvFrost.cpp
         ../Source/ui/qt/OvSkin.cpp
-        ../Source/ui/qt/ov_ui.qrc)
-    target_include_directories(ehv-generator PRIVATE ../Source/ui/qt)
-    target_link_libraries(ehv-generator PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+        ../Source/ui/qt/OvCryptoShim.cpp
+        ../Source/ui/qt/ov_ui.qrc
+        ${OVERTEON_SHADER_QRC})
+    target_include_directories(ehv-generator PRIVATE
+        ../Source/ui/qt ../Source/ui/qt/generator)
+    target_link_libraries(ehv-generator PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::OpenGL)
+    target_compile_definitions(ehv-generator PRIVATE
+        OVERTEON_QT_UI=1 OVERTEON_VERSION="${EHARMFUL_DISPLAY_VERSION}")
+    add_dependencies(ehv-generator overteon_shaders)
     set_target_properties(ehv-generator PROPERTIES
         AUTOMOC ON AUTORCC ON
         RUNTIME_OUTPUT_DIRECTORY "${OVERTEON_PRODUCT_DIR}")
@@ -680,6 +714,11 @@ if(OVERTEON_QT_UI)
 
     # Slang sources compile directly to SPIR-V and a Qt RHI resource package.
     ov_configure_qt_shaders()
+
+    if(TARGET ehv-generator)
+        target_sources(ehv-generator PRIVATE ${OVERTEON_SHADER_QRC})
+        add_dependencies(ehv-generator overteon_shaders)
+    endif()
 
     # ---- ovctl: drive a running preview through shared memory -------------
     # Small enough to be a plain executable with no Qt dependency, so it can be

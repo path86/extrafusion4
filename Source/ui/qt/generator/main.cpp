@@ -1,35 +1,35 @@
 // ============================================================
 //  ehv-generator — standalone Qt/QML .ehv theme generator.
 //
-//  Deliberately independent of JUCE and of the audio engine: a small Qt Quick
-//  window that reuses OvSkin (the same serializer as the plug-in's Theme
-//  Manager) and the existing Theme Manager QML.  The .ehv files it writes go
-//  to ~/.config/eHarmful and are picked up by the editor.
+//  No JUCE, no audio host.  The left sidebar edits OvSkin; the right side is
+//  the REAL editor QML (main.qml) driven by a small mock OvSource, so the
+//  preview is the same UI the plug-in draws, not a lookalike.
 // ============================================================
 #include <QGuiApplication>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickView>
+#include <QScreen>
 #include <QUrl>
 #include <qqml.h>
 
-#ifdef QT_STATIC
-#include <QQmlExtensionPlugin>
-#include <QtCore/qplugin.h>
-Q_IMPORT_QML_PLUGIN (QtQuick2Plugin)
-Q_IMPORT_QML_PLUGIN (QtQmlPlugin)
-Q_IMPORT_QML_PLUGIN (QtQmlModelsPlugin)
-Q_IMPORT_QML_PLUGIN (QtQmlWorkerScriptPlugin)
-#  if defined (Q_OS_WIN)
-Q_IMPORT_PLUGIN (QWindowsIntegrationPlugin)
-#  elif defined (Q_OS_MACOS)
-Q_IMPORT_PLUGIN (QCocoaIntegrationPlugin)
-#  elif defined (Q_OS_LINUX)
-Q_IMPORT_PLUGIN (QXcbIntegrationPlugin)
-#  endif
-#endif
+#include <memory>
 
+#include "OvEngine.h"
+#include "OvGeneratorSource.h"
+#include "OvPointer.h"
+#include "OvQmlTypes.h"
 #include "OvSkin.h"
+
+namespace
+{
+double uiScale()
+{
+    if (auto* screen = QGuiApplication::primaryScreen())
+        return screen->logicalDotsPerInch() / 96.0;
+    return 1.0;
+}
+}
 
 int main (int argc, char** argv)
 {
@@ -40,15 +40,31 @@ int main (int argc, char** argv)
     QQuickView view;
     view.setResizeMode (QQuickView::SizeRootObjectToView);
     view.setTitle (QStringLiteral ("eHarmful — .ehv Theme Generator"));
-    view.setColor (QColor (15, 17, 19));
+    view.setColor (QColor (35, 38, 44));
 
-    // Same context property name and same OvSkin implementation as the plug-in
-    // editor, so themes written here are byte-compatible .ehv files.
+    ovRegisterQmlTypes();
+
     OvSkin skin;
-    view.rootContext()->setContextProperty (QStringLiteral ("OvSkin"), &skin);
+    auto source = std::make_unique<OvGeneratorSource>();
+    auto engine = std::make_unique<OvEngine> (std::move (source));
+
+    auto* pointer = new OvPointer (&view, &app);
+
+    auto* context = view.rootContext();
+    context->setContextProperty (QStringLiteral ("OvSkin"), &skin);
+    context->setContextProperty (QStringLiteral ("engine"), engine.get());
+    context->setContextProperty (QStringLiteral ("OvPointer"), pointer);
+    context->setContextProperty (QStringLiteral ("ovUiScale"), uiScale());
+    context->setContextProperty (QStringLiteral ("ovVersion"),
+                                 QStringLiteral (OVERTEON_VERSION));
+    context->setContextProperty (QStringLiteral ("ovNoFrost"),
+                                 qEnvironmentVariableIsSet ("OVERTEON_NOFROST"));
+    context->setContextProperty (QStringLiteral ("ovNoFog"),
+                                 qEnvironmentVariableIsSet ("OVERTEON_NOFOG"));
+    context->setContextProperty (QStringLiteral ("ovCpuFrost"), false);
 
     // qrc has the qmldir beside the QML files rather than under an eHarmful/
-    // directory; register the two singletons explicitly for the module import.
+    // directory; register the singletons explicitly for the module import.
     qmlRegisterSingletonType (QUrl (QStringLiteral ("qrc:/qml/OvTheme.qml")),
                               "eHarmful", 1, 0, "OvTheme");
     qmlRegisterSingletonType (QUrl (QStringLiteral ("qrc:/qml/OvMenu.qml")),
@@ -62,7 +78,7 @@ int main (int argc, char** argv)
         return 1;
     }
 
-    view.resize (1120, 820);
+    view.resize (1360, 820);
     view.show();
     return app.exec();
 }

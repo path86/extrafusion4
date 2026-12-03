@@ -243,7 +243,7 @@ Rectangle {
                                 color: "#8B93A3"
                                 selectionColor: "#43D9C4"
                                 selectedTextColor: "#15181D"
-                                font.family: OvTheme.monoFont
+                                font.family: "Consolas"
                                 font.pixelSize: 10
                                 leftPadding: 5
                                 rightPadding: 5
@@ -435,6 +435,10 @@ Rectangle {
     }
 
     // ---- right-hand live preview ---------------------------------------
+    //
+    // This is the real editor QML, loaded at its 1040x772 design size and
+    // scaled to fit.  It is fed by the mock OvSource in the generator, so all
+    // controls are live but no audio device or host is involved.
     Rectangle {
         anchors.left: sidebar.right
         anchors.right: parent.right
@@ -444,188 +448,14 @@ Rectangle {
         clip: true
 
         Item {
-            id: design
+            id: stage
             width: 1040
             height: 772
             anchors.centerIn: parent
-            scale: Math.min ((parent.width - 48) / width, (parent.height - 48) / height)
 
-            Rectangle { anchors.fill: parent; color: OvTheme.bg }
-
-            // header
-            Item {
-                width: parent.width
-                height: 56
-                Rectangle {
-                    anchors.fill: parent
-                    color: OvTheme.bg2
-                }
-                Text {
-                    x: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "eHarmful"
-                    color: OvTheme.sc
-                    font.family: OvTheme.displayFont
-                    font.pixelSize: 18
-                    font.letterSpacing: 2
-                }
-                Text {
-                    x: 150
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.draftId.length > 0 ? root.draftId : "THEME PREVIEW"
-                    color: OvTheme.ink
-                    opacity: 0.82
-                    font.family: OvTheme.uiFont
-                    font.pixelSize: 9
-                    font.letterSpacing: 1.1
-                }
-                Text {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "SOLO HARM   ±12 dB"
-                    color: OvTheme.faint
-                    font.family: OvTheme.uiFont
-                    font.pixelSize: 9
-                    font.letterSpacing: 1
-                }
-            }
-
-            // two EQ surfaces
-            Column {
-                anchors.top: parent.top
-                anchors.topMargin: 56
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 126
-                width: parent.width
-
-                Repeater {
-                    model: ["SIDECHAIN EQ", "POST EQ"]
-                    delegate: Item {
-                        required property string modelData
-                        width: parent.width
-                        height: parent.height / 2
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: OvTheme.bg
-                        }
-
-                        Canvas {
-                            id: plot
-                            anchors.fill: parent
-                            onPaint: {
-                                const ctx = getContext ("2d")
-                                ctx.reset ()
-                                const w = width, h = height
-                                const accent = modelData === "SIDECHAIN EQ" ? OvTheme.sc : OvTheme.pq
-                                // horizontal grid
-                                ctx.strokeStyle = OvTheme.grid
-                                ctx.lineWidth = 1
-                                for (let i = 0; i <= 8; ++i) {
-                                    const y = (h / 8) * i
-                                    ctx.beginPath (); ctx.moveTo (0, y); ctx.lineTo (w, y); ctx.stroke ()
-                                }
-                                // vertical grid
-                                for (let i = 0; i <= 10; ++i) {
-                                    const x = (w / 10) * i
-                                    ctx.beginPath (); ctx.moveTo (x, 0); ctx.lineTo (x, h); ctx.stroke ()
-                                }
-                                // curve
-                                ctx.strokeStyle = accent
-                                ctx.lineWidth = 1.6
-                                ctx.beginPath ()
-                                for (let i = 0; i <= 40; ++i) {
-                                    const x = w * i / 40
-                                    const bump = Math.exp (-Math.pow ((i - 22) / 5.0, 2)) * h * 0.07
-                                    const y = h * 0.5 - bump
-                                    if (i === 0) ctx.moveTo (x, y); else ctx.lineTo (x, y)
-                                }
-                                ctx.stroke ()
-                            }
-                            Connections {
-                                target: OvSkin
-                                function onSkinChanged() { plot.requestPaint () }
-                            }
-                        }
-
-                        Text {
-                            x: 16
-                            y: 8
-                            text: modelData
-                            color: modelData === "SIDECHAIN EQ" ? OvTheme.sc : OvTheme.pq
-                            font.family: OvTheme.uiFont
-                            font.pixelSize: 11
-                            font.bold: true
-                            font.letterSpacing: 2
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
-                            anchors.topMargin: 8
-                            text: "SAT OS  4x        default        LIM OS  4x"
-                            color: OvTheme.faint
-                            font.family: OvTheme.uiFont
-                            font.pixelSize: 9
-                            font.letterSpacing: 1
-                        }
-                    }
-                }
-            }
-
-            // deck
-            Item {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 126
-                Rectangle { anchors.fill: parent; color: OvTheme.bg2 }
-                Row {
-                    anchors.fill: parent
-                    anchors.leftMargin: 24
-                    anchors.rightMargin: 24
-                    spacing: 44
-                    Repeater {
-                        model: ["INPUT", "DRIVE", "EVEN/ODD", "HARMONICS",
-                                "HARM GAIN", "DE-EMPH", "AIR PROTECT", "OUTPUT"]
-                        delegate: Item {
-                            required property string modelData
-                            width: 76
-                            height: parent.height
-                            Rectangle {
-                                width: 42; height: 42; radius: 21
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: parent.top
-                                anchors.topMargin: 20
-                                color: "transparent"
-                                border.width: 2
-                                border.color: modelData === "EVEN/ODD"
-                                              ? OvTheme.amber
-                                              : (modelData === "HARMONICS" ? OvTheme.sc : OvTheme.pq)
-                            }
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: parent.top
-                                anchors.topMargin: 76
-                                text: modelData
-                                color: OvTheme.faint
-                                font.family: OvTheme.uiFont
-                                font.pixelSize: 9
-                                font.letterSpacing: 0.5
-                            }
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: parent.top
-                                anchors.topMargin: 90
-                                text: "0.00"
-                                color: OvTheme.ink
-                                font.family: OvTheme.uiFont
-                                font.pixelSize: 10
-                            }
-                        }
-                    }
-                }
+            Loader {
+                anchors.fill: parent
+                source: "qrc:/qml/main.qml"
             }
         }
     }
