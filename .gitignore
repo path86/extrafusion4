@@ -1,6 +1,12 @@
 # ---- build output -------------------------------------------------------
 # Everything cmake generates lives under Build/; no build output is tracked.
 Build/
+# If a tool is ever invoked with Config/ as its build directory these appear
+# beside the sources; ignore them rather than committing a broken in-tree build.
+Config/*_autogen/
+Config/ov_shaders/
+Config/slang-qsb/
+Config/juce_lv2_helper
 
 # stray in-source CMake output (never should happen; belt and braces)
 CMakeCache.txt
@@ -11,8 +17,10 @@ Makefile
 *.ninja
 .ninja_deps
 .ninja_log
+.ninja_lock
 .qt/
 _deps/
+*_autogen/
 # A build tree made the conventional way sits at the top of the repository
 # (mkdir build && cd build && cmake ..), which Build/* does not reach -- its
 # pattern is case-sensitive.

@@ -62,7 +62,7 @@ int main (int argc, char** argv)
         return 1;
     }
 
-    view.resize (980, 760);
+    view.resize (1120, 820);
     view.show();
     return app.exec();
 }
