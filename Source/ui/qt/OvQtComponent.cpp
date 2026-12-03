@@ -159,15 +159,6 @@ public:
         // stays 128x128 the embedded Qt content is clipped to that corner even
         // when the child QWindow itself has the right size.  Keep the wrapper
         // on the JUCE peer's real rectangle as well.
-        if (foreignWindow != nullptr)
-        {
-            const auto pb = peer->getBounds();
-            const int pw = juce::jmax (1, qRound (pb.getWidth()  / dpr));
-            const int ph = juce::jmax (1, qRound (pb.getHeight() / dpr));
-            if (foreignWindow->size() != QSize (pw, ph))
-                foreignWindow->setGeometry (0, 0, pw, ph);
-        }
-
         if (std::getenv ("OVERTEON_EMSIZEDBG") != nullptr)
         {
             // Every scale in play, because they are four different quantities
