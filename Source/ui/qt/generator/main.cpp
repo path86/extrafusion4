@@ -5,7 +5,7 @@
 //  the REAL editor QML (main.qml) driven by a small mock OvSource, so the
 //  preview is the same UI the plug-in draws, not a lookalike.
 // ============================================================
-#include <QGuiApplication>
+#include <QApplication>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickView>
@@ -33,7 +33,7 @@ double uiScale()
 
 int main (int argc, char** argv)
 {
-    QGuiApplication app (argc, argv);
+    QApplication app (argc, argv);
     app.setApplicationName (QStringLiteral ("eHarmful Theme Generator"));
     app.setOrganizationName (QStringLiteral ("Vladimir Audio"));
 
@@ -58,10 +58,10 @@ int main (int argc, char** argv)
     context->setContextProperty (QStringLiteral ("ovVersion"),
                                  QStringLiteral (OVERTEON_VERSION));
     context->setContextProperty (QStringLiteral ("ovNoFrost"),
-                                 qEnvironmentVariableIsSet ("OVERTEON_NOFROST"));
+                                 QVariant (qEnvironmentVariableIsSet ("OVERTEON_NOFROST")));
     context->setContextProperty (QStringLiteral ("ovNoFog"),
-                                 qEnvironmentVariableIsSet ("OVERTEON_NOFOG"));
-    context->setContextProperty (QStringLiteral ("ovCpuFrost"), false);
+                                 QVariant (qEnvironmentVariableIsSet ("OVERTEON_NOFOG")));
+    context->setContextProperty (QStringLiteral ("ovCpuFrost"), QVariant (false));
 
     // qrc has the qmldir beside the QML files rather than under an eHarmful/
     // directory; register the singletons explicitly for the module import.

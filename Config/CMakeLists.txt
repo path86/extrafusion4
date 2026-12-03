@@ -332,7 +332,7 @@ if(OVERTEON_PREVIEW_ONLY)
     target_include_directories(ehv-generator PRIVATE
         ../Source/ui/qt ../Source/ui/qt/generator)
     target_link_libraries(ehv-generator PRIVATE
-        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::OpenGL)
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Widgets Qt6::OpenGL)
     target_compile_definitions(ehv-generator PRIVATE
         OVERTEON_QT_UI=1 OVERTEON_VERSION="${EHARMFUL_DISPLAY_VERSION}")
     add_dependencies(ehv-generator overteon_shaders)
@@ -576,7 +576,7 @@ if(OVERTEON_QT_UI)
     target_include_directories(ehv-generator PRIVATE
         ../Source/ui/qt ../Source/ui/qt/generator)
     target_link_libraries(ehv-generator PRIVATE
-        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::OpenGL)
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Widgets Qt6::OpenGL)
     target_compile_definitions(ehv-generator PRIVATE
         OVERTEON_QT_UI=1 OVERTEON_VERSION="${EHARMFUL_DISPLAY_VERSION}")
     add_dependencies(ehv-generator overteon_shaders)
