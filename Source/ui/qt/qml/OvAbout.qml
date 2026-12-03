@@ -4,8 +4,8 @@ import QtQuick
 //
 // The V.A artwork is the page background, the credits scroll themselves, and
 // the only close affordance is the V.A-style sector in the top-left corner.
-// The scroll pauses at the end, then eases back to the top instead of snapping:
-// the page still auto-scrolls, but it never jumps under the reader.
+// The credits scroll downward forever and wrap at the bottom: infinite down,
+// like the original page.
 Item {
     id: root
 
@@ -56,12 +56,6 @@ Item {
             contentHeight: creditColumn.implicitHeight + 30
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.VerticalFlick
-
-            onMovementStarted: {
-                scrollHold.stop ()
-                rewind.stop ()
-                rewinding = false
-            }
 
             Column {
                 id: creditColumn
@@ -292,65 +286,32 @@ Item {
 
     // ---- page auto-scroll ------------------------------------------------
     //
-    // 40 ms ticks, about 14 px/s.  At the bottom the page holds for a moment
-    // and then eases back to the top, rather than the old instant snap.
-    property bool rewinding: false
-
+    // 40 ms ticks, about 14 px/s.  At the bottom the page wraps to the top and
+    // keeps going down: it never stops, it never scrolls back up.
     Timer {
         id: scrollTimer
         interval: 40
         repeat: true
-        running: root.visible && !credits.moving && !credits.flicking
+        running: root.visible
         onTriggered: {
-            if (rewinding || credits.moving || credits.flicking)
+            if (credits.moving || credits.flicking)
                 return
             const max = Math.max (0, credits.contentHeight - credits.height)
             if (max < 4)
                 return
-            if (credits.contentY >= max - 0.5) {
-                scrollHold.start ()
-                return
-            }
-            credits.contentY = Math.min (max, credits.contentY + 0.55)
+            credits.contentY = (credits.contentY >= max - 0.5)
+                               ? 0
+                               : credits.contentY + 0.55
         }
-    }
-
-    Timer {
-        id: scrollHold
-        interval: 1600
-        repeat: false
-        onTriggered: {
-            if (! root.visible)
-                return
-            rewinding = true
-            rewind.from = credits.contentY
-            rewind.to = 0
-            rewind.start ()
-        }
-    }
-
-    NumberAnimation {
-        id: rewind
-        target: credits
-        property: "contentY"
-        duration: 1400
-        easing.type: Easing.InOutQuad
-        onStopped: rewinding = false
     }
 
     function open() {
         visible = true
-        scrollHold.stop ()
-        rewind.stop ()
-        rewinding = false
         credits.contentY = 0
         forceActiveFocus ()
     }
 
     function close() {
-        scrollHold.stop ()
-        rewind.stop ()
-        rewinding = false
         visible = false
         root.closed ()
     }
