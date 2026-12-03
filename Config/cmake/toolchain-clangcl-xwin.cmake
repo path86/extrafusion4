@@ -8,9 +8,8 @@
 #
 #   * the vendored JUCE patched so its nested vst3_helper build is told to
 #     cross-compile -- see cmake/patches/juce-vst3-helper-cross.patch;
-#   * WINEPATH pointing at the Qt bin directory when running ninja, so the
-#     helper binary can load Qt6Core.dll under wine:
-#         WINEPATH=$HOME/Qt-msvc/6.9.3/msvc2022_64/bin ninja -C build-win
+#   * Qt bin on wine's DLL search path.  The toolchain now sets this itself
+#     through the wine emulator wrapper; no WINEPATH export is required.
 #   * case-insensitive aliases for a few SDK headers and import libraries
 #     (Dbghelp.h, DbgHelp.lib, Dwrite.lib, ...): Windows resolves these
 #     case-insensitively, a Linux filesystem does not.
@@ -20,7 +19,7 @@
 #         -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-clangcl-xwin.cmake \
 #         -DCMAKE_BUILD_TYPE=Release \
 #         -DCMAKE_PREFIX_PATH=$HOME/Qt-msvc/6.9.3/msvc2022_64
-#   WINEPATH=$HOME/Qt-msvc/6.9.3/msvc2022_64/bin ninja -C build-win
+#   ninja -C build-win
 #
 #   # the host-free viewer only (no JUCE, no wine, no helper)
 #   cmake -S . -B build-win -G Ninja \
@@ -111,6 +110,19 @@ set(OVERTEON_HOST_QT "$ENV{HOME}/Qt-host/6.9.3/gcc_64"       CACHE PATH "native 
 if(EXISTS "${OVERTEON_MSVC_QT}")
     list(APPEND CMAKE_PREFIX_PATH "${OVERTEON_MSVC_QT}")
     set(CMAKE_FIND_ROOT_PATH ${CMAKE_FIND_ROOT_PATH} "${OVERTEON_MSVC_QT}")
+endif()
+
+# The helper executables (juce_lv2_helper, juce_vst3_helper) are run through
+# wine at build time and import QtCore/QtGui/QtQuick.  Put the Windows Qt bin
+# directory on wine's DLL search path automatically; otherwise a plain
+# `ninja -C build-win` fails at the LV2 helper with "Library Qt6Core.dll not
+# found" unless WINEPATH is exported by hand.
+if(_ov_wine AND EXISTS "${OVERTEON_MSVC_QT}/bin/Qt6Core.dll")
+    find_program(_ov_env NAMES env)
+    if(_ov_env)
+        set(CMAKE_CROSSCOMPILING_EMULATOR
+            "${_ov_env}" "WINEPATH=${OVERTEON_MSVC_QT}/bin" "${_ov_wine}")
+    endif()
 endif()
 if(EXISTS "${OVERTEON_HOST_QT}/lib/cmake/Qt6CoreTools")
     set(QT_HOST_PATH "${OVERTEON_HOST_QT}" CACHE PATH "" FORCE)

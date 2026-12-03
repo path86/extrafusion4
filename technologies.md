@@ -315,7 +315,7 @@ cmake -S . -B Build/win -G Ninja \
       -DCMAKE_TOOLCHAIN_FILE=$PWD/Config/cmake/toolchain-clangcl-xwin.cmake \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_PREFIX_PATH=$HOME/Qt-msvc/6.9.3/msvc2022_64
-WINEPATH=$HOME/Qt-msvc/6.9.3/msvc2022_64/bin ninja -C Build/win vst3
+ninja -C Build/win vst3
 ```
 
 `CMAKE_TOOLCHAIN_FILE` must be absolute: CMake resolves it against the *build*

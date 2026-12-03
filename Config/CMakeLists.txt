@@ -1130,6 +1130,11 @@ endforeach()
 if(TARGET ehv-generator)
     list(APPEND _ov_build_deps ehv-generator)
 endif()
+if(TARGET eHarmful_VST3_Bootstrap)
+    # On Windows with shared Qt the host-facing .vst3 is the bootstrap module;
+    # the core DLL alone is not a loadable plug-in.
+    list(APPEND _ov_build_deps eHarmful_VST3_Bootstrap)
+endif()
 
 if(_ov_build_deps)
     add_custom_target(build DEPENDS ${_ov_build_deps})
@@ -1188,6 +1193,9 @@ foreach(_fmt ${PLUGIN_FORMATS})
         list(APPEND _ov_pack_deps eHarmful_${_fmt})
     endif()
 endforeach()
+if(TARGET eHarmful_VST3_Bootstrap)
+    list(APPEND _ov_pack_deps eHarmful_VST3_Bootstrap)
+endif()
 
 if(OVERTEON_AUTO_PACKAGE)
     set(_ov_pack_all ALL)
