@@ -11,7 +11,7 @@ wine), and the build type (otherwise it defaults to Debug, and the xwin splat
 ships the release CRT only).
 
 Upstream 8.0.13 does not do this.  Applied by Config/CMakeLists.txt when
-cross-compiling for Windows, and only then -- a host build leaves the submodule
+cross-compiling for Windows, and only then -- a host build leaves the vendored JUCE tree
 pristine.
 ---
 --- a/extras/Build/CMake/JUCEUtils.cmake

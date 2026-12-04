@@ -39,8 +39,9 @@ dist/
 
 # ---- third-party blobs ---------------------------------------------------
 # The SHA-256 target repository cannot record a SHA-1 submodule, so JUCE is
-# vendored under Source/third_party/JUCE and ignored here.  WebView2 is only
-# needed for the legacy WebView editor, -DOVERTEON_QT_UI=OFF.
+# vendored as ordinary files under Source/third_party/JUCE (its nested .git is
+# removed).  WebView2 is only needed for the legacy WebView editor,
+# -DOVERTEON_QT_UI=OFF.
 Source/third_party/juce.zip
 Source/third_party/webview2/
 Source/third_party/webview2.nupkg
@@ -78,5 +79,3 @@ debug.log
 .revwork/
 .sync-remote*/
 
-# optional local JUCE checkout (fetched by CMake when absent)
-Source/third_party/JUCE/

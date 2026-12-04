@@ -350,20 +350,16 @@ endif()
 
 include(FetchContent)
 
-# JUCE is a git submodule at Source/third_party/JUCE, pinned to upstream tag
-# 8.0.13.  Keeping it as a submodule rather than a vendored copy means the exact
-# commit is recorded in this repository, so
-#
-#     git clone --recursive <this repo>
-#
-# gives a buildable tree with no separate download step, and `git submodule
-# update --init` repairs a clone made without --recursive.
+# JUCE is vendored at Source/third_party/JUCE, pinned to upstream tag 8.0.13.
+# It is committed as ordinary files (no gitlink) because the SHA-256 target
+# repository cannot record a SHA-1 submodule.  A normal clone therefore already
+# contains it; no recursive clone or separate download is needed.
 #
 # FetchContent is still what pulls the module targets in, but it must not do any
-# network I/O when the submodule is present -- hence the SOURCE_DIR bypass below.
+# network I/O when the vendored tree is present -- hence the SOURCE_DIR bypass.
 # Set -DOVERTEON_VENDORED_JUCE=OFF to let FetchContent clone from GitHub instead.
 option(OVERTEON_VENDORED_JUCE
-       "Use the JUCE submodule instead of cloning from GitHub" ON)
+       "Use the vendored JUCE tree instead of cloning from GitHub" ON)
 
 set(OVERTEON_JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Source/third_party/JUCE")
 
@@ -376,10 +372,10 @@ set(OVERTEON_JUCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Source/third_party/JUCE")
 #  and dies ("posix_spawn failed"), taking the VST3 target with it.  Upstream
 #  8.0.13 does not forward the toolchain, the emulator or the build type.
 #
-#  The patch lives in Config/cmake/patches/ and is applied to the submodule only
-#  when actually cross-compiling, so a host build leaves the submodule pristine
-#  and `git status` in it stays clean.  Applied idempotently: if the forwarded
-#  settings are already in the file, nothing happens.
+#  The patch lives in Config/cmake/patches/ and is applied to the vendored JUCE
+#  tree only when actually cross-compiling, so a host build leaves it pristine.
+#  Applied idempotently: if the forwarded settings are already in the file,
+#  nothing happens.
 # ---------------------------------------------------------------------------
 if(CMAKE_CROSSCOMPILING AND WIN32)
     find_program(OVERTEON_GIT git)
@@ -435,7 +431,7 @@ if(CMAKE_CROSSCOMPILING AND WIN32)
             ERROR_VARIABLE  _ov_out)
         if(NOT _ov_rc EQUAL 0)
             message(FATAL_ERROR
-                "could not apply ${_ov_file} to the JUCE submodule:\n${_ov_out}")
+                "could not apply ${_ov_file} to the vendored JUCE tree:\n${_ov_out}")
         endif()
         message(STATUS "eHarmful: applied ${_ov_file}")
     endforeach()
@@ -444,11 +440,10 @@ endif()
 if(OVERTEON_VENDORED_JUCE)
     if(EXISTS "${OVERTEON_JUCE_DIR}/CMakeLists.txt")
         set(FETCHCONTENT_SOURCE_DIR_JUCE "${OVERTEON_JUCE_DIR}"
-            CACHE PATH "JUCE submodule checkout (skips the GitHub download)" FORCE)
+            CACHE PATH "Vendored JUCE checkout (skips the GitHub download)" FORCE)
     else()
-        # A plain clone (or a SHA-256 repository, which cannot record a SHA-1
-        # submodule) has no JUCE checkout.  Fetch the pinned tag instead of
-        # failing; the version is still fixed below.
+        # A tree with no vendored JUCE checkout fetches the pinned tag instead
+        # of failing; the version is still fixed below.
         message(STATUS
             "Source/third_party/JUCE is empty; fetching JUCE 8.0.13 from GitHub")
         set(OVERTEON_VENDORED_JUCE OFF)
@@ -526,7 +521,7 @@ endif()
 #  juce_add_plugin() has just set all three output directories to
 #  <build>/eHarmful_artefacts/Release (JUCEUtils.cmake:2126).  They are
 #  overwritten here rather than by editing the vendored JUCE, so updating the
-#  submodule stays clean.
+#  pinned tree stays clean.
 #
 #  The per-format targets (eHarmful_VST3, eHarmful_LV2, ...) do not need
 #  touching: JUCE derives their directories from these properties with a
