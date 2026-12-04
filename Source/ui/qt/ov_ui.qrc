@@ -25,6 +25,9 @@
         <file alias="OvThemeManager.qml">qml/OvThemeManager.qml</file>
         <file alias="OvThemeGenerator.qml">qml/OvThemeGenerator.qml</file>
     </qresource>
+    <qresource prefix="/skins">
+        <file alias="Overteon-Skin-Customizer.html">../../../Assets/skins/legacy/Overteon-Skin-Customizer.html</file>
+    </qresource>
     <qresource prefix="/res">
         <file alias="Inter-Regular.ttf">res/Inter-Regular.ttf</file>
         <file alias="Inter-Medium.ttf">res/Inter-Medium.ttf</file>

@@ -488,11 +488,43 @@ bool OvSkin::saveTheme (const QString& name)
     for (int i = 0; i < BaseCount; ++i)
         colors.insert (QString::fromLatin1 (kBaseKeys[i]), m_c[i].name().toUpper());
 
-    QJsonObject root;
-    root.insert (QStringLiteral ("format"), QStringLiteral ("ehv"));
-    root.insert (QStringLiteral ("version"), 1);
-    root.insert (QStringLiteral ("displayId"), m_displayId);
-    root.insert (QStringLiteral ("colors"), colors);
+    // An .ehv is the complete customizer HTML, exactly like the file the
+    // original browser SAVE produced.  The only mutable part is the JSON
+    // inside <script id="skinData">.  Keep the template byte-for-byte and
+    // replace just that block, so a generated theme still opens and works in
+    // the original customizer.
+    QFile templateFile (QStringLiteral (":/skins/Overteon-Skin-Customizer.html"));
+    if (! templateFile.open (QIODevice::ReadOnly))
+    {
+        m_status = QStringLiteral ("THEME TEMPLATE MISSING");
+        emit skinChanged();
+        return false;
+    }
+    QString html = QString::fromUtf8 (templateFile.readAll());
+
+    static const QRegularExpression skinBlock (
+        QStringLiteral (R"(<script\b[^>]*\bid\s*=\s*["']skinData["'][^>]*>(.*?)</script\s*>)"),
+        QRegularExpression::DotMatchesEverythingOption
+            | QRegularExpression::CaseInsensitiveOption);
+    const auto match = skinBlock.match (html);
+    if (! match.hasMatch())
+    {
+        m_status = QStringLiteral ("THEME TEMPLATE HAS NO skinData");
+        emit skinChanged();
+        return false;
+    }
+
+    QJsonObject skin;
+    skin.insert (QStringLiteral ("colors"), colors);
+    skin.insert (QStringLiteral ("displayId"), m_displayId);
+    QByteArray json = QJsonDocument (skin).toJson (QJsonDocument::Indented);
+    // A display id must never be able to close the script element.
+    json.replace ("&", "\\u0026");
+    json.replace ("<", "\\u003C");
+    json.replace (">", "\\u003E");
+
+    html.replace (match.capturedStart (1), match.capturedLength (1),
+                  QString::fromUtf8 (json));
 
     const QString path = themePath (name);
     QSaveFile file (path);
@@ -502,7 +534,7 @@ bool OvSkin::saveTheme (const QString& name)
         emit skinChanged();
         return false;
     }
-    const QByteArray payload = QJsonDocument (root).toJson (QJsonDocument::Indented) + "\n";
+    const QByteArray payload = html.toUtf8();
     if (file.write (payload) != payload.size() || ! file.commit())
     {
         m_status = QStringLiteral ("CANNOT WRITE · ") + QFileInfo (path).fileName();

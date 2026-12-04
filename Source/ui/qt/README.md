@@ -42,8 +42,9 @@ ui/qt/
 `OvSkin` is the theme model and `OvThemeManager.qml` is the Qt/QML replacement
 for the old HTML skin customizer:
 
-* `.ehv` (eHarmful Visual) is UTF-8 JSON with the 13 base colours and a
-  display id; the nine derived colours use the same `skinMix()` maths.
+* `.ehv` (eHarmful Visual) is the complete HTML customizer page; the 13 base
+  colours and display id live in its `<script id="skinData">` JSON block.
+  The nine derived colours use the same `skinMix()` maths.
 * The manager is unlisted and opens with a secret C++ shortcut, so it works
   while a text field has focus.  It edits the palette live, lists/saves/loads
   `.ehv` files, and writes `<name>.ehv` into the platform theme folder.

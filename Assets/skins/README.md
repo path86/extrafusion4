@@ -22,13 +22,15 @@ only needs the `.ehv` text.
 
 ## `.ehv` format
 
-UTF-8 JSON, one object:
+An `.ehv` is **the complete HTML customizer page**, exactly the same document
+the original browser customizer produced when its SAVE button was used.  It is
+not a JSON file and it has no wrapper object.
 
-```json
+The only part that changes per theme is the JSON text inside:
+
+```html
+<script id="skinData" type="application/json">
 {
-  "format": "ehv",
-  "version": 1,
-  "displayId": "星海纪元 / NOVA",
   "colors": {
     "bg": "#0A1420",
     "bg2": "#0F1C2A",
@@ -43,10 +45,21 @@ UTF-8 JSON, one object:
     "grid": "#122234",
     "gridM": "#1B3348",
     "settings": "#79D0D8"
-  }
+  },
+  "displayId": "星海纪元 / NOVA"
 }
+</script>
 ```
 
+Everything else — the page, styles, original Overteon UI, credits and the
+customizer itself — is preserved byte-for-byte from
+`Assets/skins/legacy/Overteon-Skin-Customizer.html`.  That means an `.ehv`
+still opens in a browser and can be edited/saved again with the original
+customizer; the Qt Theme Manager only replaces the `skinData` block.
+
+`OvSkin` extracts the `skinData` JSON and never executes the page's HTML or
+JavaScript.  `<`, `>` and `&` in `displayId` are written as `\u003C`,
+`\u003E`, `\u0026`, so a display id can never terminate the script element.
 The nine derived colours (`gridMinor gridMajor gridZero gridLine gridText off
 menuBg scDim pqDim`) are recomputed on load with the customizer's `skinMix()`
 maths (JS `Math.round`, i.e. `.5` up).  Invalid or missing base colours fall
@@ -54,7 +67,8 @@ back to the defaults in `Source/ui/qt/OvSkin.cpp`; unknown keys are ignored.
 `displayId` is unlimited in the file and in the header (the header elides at
 190 px).
 
-`Assets/skins/ocean.ehv` is a complete example.
+Legacy bare-JSON `.ehv`/`.json` files are still read for migration; new saves
+are always HTML.  `Assets/skins/ocean.ehv` is a complete HTML example.
 
 ## Where it looks
 

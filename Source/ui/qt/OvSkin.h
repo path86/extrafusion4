@@ -2,16 +2,14 @@
 // ============================================================================
 //  OvSkin — the theme model for the Qt editor and OvThemeManager.
 //
-//  A theme is an .ehv file (eHarmful Visual): UTF-8 JSON with the 13 base
-//  colours, a display id, and a small header:
-//
-//      { "format": "ehv", "version": 1,
-//        "colors": { 13 base #RRGGBB }, "displayId": "..." }
+//  A theme is an .ehv file (eHarmful Visual): the complete HTML customizer
+//  page, with the 13 base colours and display id in its
+//  <script id="skinData"> JSON block.  The loader reads only that block and
+//  never executes the page; saving preserves the original HTML around it.
+//  Bare-JSON legacy files remain readable for migration.
 //
 //  Nine more colours are derived at load with the same skinMix() maths the
-//  original WebView customizer used; all 22 are exposed to QML.  The legacy
-//  customizer .json/.html files are still readable (the HTML is read as text,
-//  never executed), but Theme Manager only writes .ehv.
+//  original WebView customizer used; all 22 are exposed to QML.
 //
 //  Where it looks (first hit wins, unless EHARMFUL_THEME / EHARMFUL_SKIN /
 //  OVERTEON_SKIN names one explicitly):
