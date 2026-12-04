@@ -1,7 +1,7 @@
 # Licence texts
 
 The licence texts are verbatim copies of the upstream licences, except
-`EDIX.txt` (an authored attribution/licence note), `Qt-6.9.3/README.md`
+`OCR-A.txt` (an authored attribution/licence note), `Qt-6.9.3/README.md`
 (an authored index) and this README.
 `Qt-6.9.3/BSD-3-Clause.txt` is the upstream Qt template text; the copyright
 holder for each Qt component is named in that component's own notice.
@@ -19,7 +19,7 @@ Nothing in this directory adds to, removes from, or replaces those licences.
 | `Qt-6.9.3/` | Qt 6.9.3 bundled third-party code | verbatim notices for FreeType, HarfBuzz, libjpeg-turbo, libpng, PCRE2, zlib, glslang, SPIRV-Cross, double-conversion, md4c, tinycbor and the other Qt 3rdparty components; includes `Qt-GPL-exception-1.0.txt` |
 | `VST2-SDK-BSD-3-Clause.txt` | Xaymar clean-room VST2 SDK | reference/alternative headers; the build uses the project-authored `Source/third_party/vst2sdk` headers; no VST2 binary is distributed |
 | `OFL-1.1-Inter.txt` | Inter | `Source/ui/qt/res/Inter-*.ttf` |
-| `EDIX.txt` | EDIX | `Source/ui/qt/res/edix.otf`; CC BY 4.0 per project owner |
+| `OCR-A.txt` | OCR A font | `Source/ui/qt/res/OCR-A.ttf`; XScreenSaver permission notice |
 
 ## How the combination works
 

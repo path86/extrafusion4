@@ -118,7 +118,7 @@ Item {
                         ["Eur9ka · Xyas", "original Overteon development"],
                         ["JUCE 8", "audio plug-in framework (AGPL-3.0 / commercial)"],
                         ["Qt 6", "QML editor runtime (GPL-3.0)"],
-                        ["Inter · EDIX (Dumpatom)", "typefaces"],
+                        ["Inter · OCR A (XScreenSaver)", "typefaces"],
                         ["torarnv/jucexqt · The Qt Company", "Qt-in-host window embedding (BSD-3-Clause)"]
                     ]
 
