@@ -225,7 +225,7 @@ Item {
     }
 
     // ---- global controls -------------------------------------------------
-    // One right-aligned strip in the same display face (Inter) at the same
+    // One right-aligned strip in the same display face (EDIX) at the same
     // size and tracking throughout.  Anchored to the right edge rather than a
     // fixed x, so INIT always sits against the frame however the labels grow.
     Row {

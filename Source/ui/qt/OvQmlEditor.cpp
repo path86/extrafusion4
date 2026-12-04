@@ -161,7 +161,8 @@ namespace
         }
 
         for (const char* f : { ":/res/Inter-Regular.ttf", ":/res/Inter-Medium.ttf",
-                               ":/res/Inter-SemiBold.ttf", ":/res/Inter-Bold.ttf" })
+                               ":/res/Inter-SemiBold.ttf", ":/res/Inter-Bold.ttf",
+                               ":/res/edix.otf" })
             QFontDatabase::addApplicationFont (QString::fromLatin1 (f));
 
         qtAppOk = true;

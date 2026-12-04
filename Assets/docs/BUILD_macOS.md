@@ -27,6 +27,7 @@ src/
 web_fx/
   index.html
   eonun_logo.png
+  edix.otf
 JUCE/                  ← 保留后可完全离线构建；缺失时会联网拉取 8.0.13
 ```
 

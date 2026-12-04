@@ -74,6 +74,15 @@ what those licences allow.
    Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter).
    SIL Open Font License, Version 1.1.  Text: LICENSES/OFL-1.1-Inter.txt
 
+4. EDIX font — Source/ui/qt/res/edix.otf
+   Author: Dumpatom (Maoweicheng)
+   Source: https://www.zcool.com.cn/work/ZNDc0MjMzOTI=.html
+   Copyright (c) Maoweicheng. All rights reserved.
+   Used under the Creative Commons Attribution 4.0 International licence
+   (CC BY 4.0), as stated by the project owner.  Attribution is provided in
+   this NOTICE and in LICENSES/EDIX.txt; the licence text and URL are there.
+   The font is a UI display face and is not sold separately.
+
 5. Steinberg VST3 SDK (bundled with JUCE)
    MIT licence; see LICENSES/JUCE-8-LICENSE.md and
    LICENSES/JUCE-8.0.13/VST3-SDK-LICENSE.txt.  The SDK headers are inside the
@@ -187,7 +196,8 @@ components in use.
   本仓库是 SHA-256，因此子模块指向本仓库的 third_party/JUCE-8.0.13 镜像分支。
 - 发布的单文件 VST3 静态链接 Qt 6.9.3（GPLv3 开源选项）；Build/dist-win
   是开发运行时，不是发布产物。
-- Inter 字体为 SIL OFL 1.1；未使用无正式许可的 EDIX 字体。
+- Inter 字体为 SIL OFL 1.1；EDIX 字体按项目所有者声明的 CC BY 4.0 使用，
+  署名与许可链接见 LICENSES/EDIX.txt。
 - jucexqt（BSD-3-Clause，Qt Company）用于 Qt 组件嵌入；通知见
   LICENSES/jucexqt-BSD-3-Clause.txt。
 - VST2 构建使用项目自写的 clean-room 头；Xaymar SDK 仅作参考，不在构建

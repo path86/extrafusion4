@@ -362,7 +362,8 @@ int main (int argc, char** argv)
     ovRegisterQmlTypes();
 
     for (const char* f : { ":/res/Inter-Regular.ttf", ":/res/Inter-Medium.ttf",
-                           ":/res/Inter-SemiBold.ttf", ":/res/Inter-Bold.ttf" })
+                           ":/res/Inter-SemiBold.ttf", ":/res/Inter-Bold.ttf",
+                           ":/res/edix.otf" })
         QFontDatabase::addApplicationFont (QString::fromLatin1 (f));
 
     // The preview meters REAL audio: a JACK client whose inputs anything can be
