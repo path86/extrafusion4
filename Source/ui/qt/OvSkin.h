@@ -2,11 +2,20 @@
 // ============================================================================
 //  OvSkin — the theme model for the Qt editor and OvThemeManager.
 //
-//  A theme is an .ehv file (eHarmful Visual): the complete HTML customizer
-//  page, with the 13 base colours and display id in its
-//  <script id="skinData"> JSON block.  The loader reads only that block and
-//  never executes the page; saving preserves the original HTML around it.
-//  Bare-JSON legacy files remain readable for migration.
+//  New themes are .evp files (eHarmful Visual Preset): a small TOML document
+//  with the 13 base colours and display id.
+//
+//      format = "evp"
+//      version = 1
+//      displayId = "..."
+//      [colors]
+//      bg = "#RRGGBB"
+//      ...
+//
+//  Legacy .ehv files are the complete HTML customizer page, with the same 13
+//  colours in <script id="skinData">.  Reading an .ehv always converts its
+//  skinData to .evp first, then applies that .evp; the page itself is never
+//  executed.
 //
 //  Nine more colours are derived at load with the same skinMix() maths the
 //  original WebView customizer used; all 22 are exposed to QML.
@@ -102,7 +111,8 @@ public:
     QString folderPath() const { return m_folder; }
     bool    hasSkin() const    { return m_hasSkin; }
 
-    /// Load one .ehv / .json / legacy .html theme.  status() explains errors.
+    /// Load one .evp theme.  Legacy .ehv / .json / .html themes are converted
+    /// to .evp first.  status() explains errors.
     Q_INVOKABLE bool load (const QString& path);
     /// Re-read the current file, or fall back to the default search if none.
     Q_INVOKABLE bool reload();
@@ -117,8 +127,10 @@ public:
     Q_INVOKABLE QVariantMap defaultColours() const;
 
     /// Write the CURRENT palette (including an unsaved preview) as
-    /// <folder>/<name>.ehv.  Returns false and sets status() on error.
+    /// <folder>/<name>.evp.  Returns false and sets status() on error.
     Q_INVOKABLE bool saveTheme (const QString& name);
+    /// Export the current .evp palette as a legacy HTML .ehv (EVP -> EHV).
+    Q_INVOKABLE bool saveLegacyTheme (const QString& name);
     Q_INVOKABLE bool loadTheme (const QString& name);
     Q_INVOKABLE bool deleteTheme (const QString& name);
 
@@ -146,6 +158,11 @@ private:
     void derivePalette();
     bool readFile (const QString& absolutePath);
     static bool extractSkinJson (const QByteArray& html, QByteArray& json);
+    /// Convert .ehv HTML / legacy JSON into the .evp text applied by readFile.
+    static bool toEvp (const QByteArray& raw, QByteArray& evp,
+                       bool& converted, QString& error);
+    /// Serialise the current palette (not a preview map) as .evp.
+    QByteArray makeEvp() const;
     static QColor mix (const QColor& a, const QColor& b, int percent);
     QStringList candidates() const;
     static QStringList dirsInOrder();

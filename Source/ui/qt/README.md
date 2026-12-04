@@ -42,17 +42,22 @@ ui/qt/
 `OvSkin` is the theme model and `OvThemeManager.qml` is the Qt/QML replacement
 for the old HTML skin customizer:
 
-* `.ehv` (eHarmful Visual) is the complete HTML customizer page; the 13 base
-  colours and display id live in its `<script id="skinData">` JSON block.
-  The nine derived colours use the same `skinMix()` maths.
+* `.evp` (eHarmful Visual Preset) is the new TOML/INI theme format: 13 base
+  colours plus display id.  The nine derived colours use the same `skinMix()`
+  maths as the original customizer.
+* Legacy `.ehv` is the complete original HTML customizer page.  Reading one
+  first extracts `<script id="skinData">` and converts it to `.evp`; the HTML
+  and JavaScript are never executed.  New saves are always `.evp`.
 * The manager is unlisted and opens with a secret C++ shortcut, so it works
   while a text field has focus.  It edits the palette live, lists/saves/loads
-  `.ehv` files, and writes `<name>.ehv` into the platform theme folder.
+  `.evp` files, and writes `<name>.evp` into the platform theme folder.
+  `EXPORT .EHV` writes the current palette back out as the original HTML
+  customizer (the reverse conversion).
 * `displayId` is unlimited; the header elides at 190 px.
 * Legacy `.json` / browser-customizer `.html` files are read for migration
   only; the old customizer now lives under `Assets/skins/legacy/`.
 
-The search order, `.ehv` schema and folder names are in
+The search order, `.evp` schema, `.ehv` conversion and folder names are in
 `Assets/skins/README.md`.
 
 `OvTheme.qml` binds every colour token to `OvSkin`, and the C++ painters get

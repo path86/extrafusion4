@@ -1,5 +1,5 @@
 // ============================================================
-//  ehv-generator — standalone Qt/QML .ehv theme generator.
+//  ehv-generator — standalone Qt/QML .evp theme generator.
 //
 //  No JUCE, no audio host.  The left sidebar edits OvSkin; the right side is
 //  the REAL editor QML (main.qml) driven by a small mock OvSource, so the
@@ -39,7 +39,7 @@ int main (int argc, char** argv)
 
     QQuickView view;
     view.setResizeMode (QQuickView::SizeRootObjectToView);
-    view.setTitle (QStringLiteral ("eHarmful — .ehv Theme Generator"));
+    view.setTitle (QStringLiteral ("eHarmful — .evp Theme Generator"));
     view.setColor (QColor (35, 38, 44));
 
     ovRegisterQmlTypes();
@@ -61,7 +61,8 @@ int main (int argc, char** argv)
                                  QVariant (qEnvironmentVariableIsSet ("OVERTEON_NOFROST")));
     context->setContextProperty (QStringLiteral ("ovNoFog"),
                                  QVariant (qEnvironmentVariableIsSet ("OVERTEON_NOFOG")));
-    context->setContextProperty (QStringLiteral ("ovCpuFrost"), QVariant (false));
+    context->setContextProperty (QStringLiteral ("ovCpuFrost"),
+                                 QVariant (qEnvironmentVariableIsSet ("OVERTEON_CPUFROST")));
 
     // qrc has the qmldir beside the QML files rather than under an eHarmful/
     // directory; register the singletons explicitly for the module import.

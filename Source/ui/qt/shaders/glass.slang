@@ -8,6 +8,12 @@ float4 fragmentMain(VertexOutput entryPointParam_vertexMain) : SV_Target0
 {
     float2 uv = entryPointParam_vertexMain.texCoord;
     float4 color = src.Sample(uv);
+    // A ShaderEffectSource can expose an empty/transparent region while the
+    // glass item is still laid out.  The old shader used that transparent black
+    // as an opaque backdrop (color.rgb = 0), which showed up as a hard black
+    // trapezoid on light themes and was invisible on the old dark palettes.
+    if (color.a <= 0.001)
+        return float4(0.0);
     if (uniforms.glow > 0.0005)
     {
         float2 center = float2(0.5, uniforms.trapTop > 0.5 ? 0.0 : 1.0);

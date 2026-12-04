@@ -143,6 +143,10 @@ Item {
         nameField.text = selectedTheme
     }
 
+    function exportLegacy() {
+        OvSkin.saveLegacyTheme (nameField.text)
+    }
+
     function deleteSelected() {
         if (! selectedTheme)
             return
@@ -363,7 +367,7 @@ Item {
                 }
                 Item { width: parent.width - 330; height: 1 }
                 Text {
-                    text: ".ehv"
+                    text: ".evp"
                     color: OvTheme.faint
                     font.family: OvTheme.uiFont
                     font.pixelSize: 9
@@ -411,7 +415,7 @@ Item {
                     ListView {
                         id: themeList
                         width: parent.width
-                        height: 270
+                        height: 235
                         clip: true
                         model: OvSkin.themes
                         spacing: 1
@@ -487,6 +491,10 @@ Item {
                         Chip { label: "SAVE"; onClicked: root.saveCurrent () }
                         Chip { label: "REVERT"; onClicked: root.revertAll () }
                         Chip { label: "RESET"; onClicked: root.resetAll () }
+                    }
+                    Row {
+                        spacing: 6
+                        Chip { label: "EVP → EHV"; onClicked: root.exportLegacy () }
                     }
 
                     Text {

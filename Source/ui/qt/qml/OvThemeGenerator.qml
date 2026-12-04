@@ -2,10 +2,10 @@ import QtQuick
 import Qt.labs.platform 1.1
 import eHarmful 1.0
 
-// Standalone .ehv generator, styled after the original browser customizer:
+// Standalone .evp generator, styled after the original browser customizer:
 // a fixed 320 px colour sidebar on the left and a live editor preview on the
 // right.  All edits go through OvSkin.preview(), so the preview and any editor
-// using the same .ehv file see the same palette.
+// using the same .evp file see the same palette.
 Rectangle {
     id: root
 
@@ -82,6 +82,10 @@ Rectangle {
             return
         dirty = false
         refresh ()
+    }
+
+    function exportLegacy () {
+        OvSkin.saveLegacyTheme (nameField.text)
     }
 
     Component.onCompleted: refresh ()
@@ -176,7 +180,7 @@ Rectangle {
             // colour rows
             Flickable {
                 width: parent.width
-                height: parent.height - 340
+                height: parent.height - 380
                 clip: true
                 contentHeight: rowsColumn.height
                 boundsBehavior: Flickable.StopAtBounds
@@ -356,6 +360,28 @@ Rectangle {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: root.save ()
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 28
+                radius: 5
+                color: "transparent"
+                border.width: 1
+                border.color: "#2C3038"
+                Text {
+                    anchors.centerIn: parent
+                    text: "EVP → EHV  ·  EXPORT LEGACY"
+                    color: "#8B93A3"
+                    font.family: OvTheme.uiFont
+                    font.pixelSize: 9
+                    font.letterSpacing: 0.8
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.exportLegacy ()
                 }
             }
 

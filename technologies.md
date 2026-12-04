@@ -19,7 +19,7 @@ Config/     build system — CMakeLists.txt, presets, toolchain files
 Source/     everything that is compiled
   src/        the JUCE plug-in (processor, parameters, DSP)
   ui/qt/      the Qt editor: C++ items, QML, shaders, resources
-    generator/  standalone Qt .ehv theme generator
+    generator/  standalone Qt .evp theme generator
     qml/        editor + Theme Manager QML
   third_party/ vendored JUCE (ignored; see .gitignore)
 Tools/      developer tools that are not built into the product
@@ -29,7 +29,7 @@ Tools/      developer tools that are not built into the product
 Scripts/    task scripts — install targets, packaging, product paths, logs
 Assets/     data that ships or documents the product
   presets/    factory and user .ehps
-  skins/      .ehv themes, README, legacy HTML customizer
+  skins/      .evp themes + legacy .ehv HTML, README
   ov_shaders/ shader bundle sources
   docs/       changelogs and build notes
 LICENSES/   third-party licence texts
@@ -131,13 +131,13 @@ ninja preview      # overteon-qml-preview, the UI without a host
 ninja tools        # ovctl and the headless meter/analyser checks
 ninja package      # Build/packages/<build name>.zip
 ninja build        # all formats + Standalone + ehv-generator
-ninja generator    # standalone Qt .ehv theme generator
+ninja generator    # standalone Qt .evp theme generator
 ninja              # everything
 ```
 
 `ehv-generator` is a Qt-only application (no JUCE, no audio host) that opens
-the .ehv Theme Manager as its own window.  It writes to the same
-`~/.config/eHarmful` folder as the editor; `install_user` / `install_system`
+the Theme Manager as its own window and writes `.evp` themes.  It writes to the
+same `~/.config/eHarmful` folder as the editor; `install_user` / `install_system`
 also copy it to the bin directory.
 
 ### Install targets

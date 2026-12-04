@@ -13,6 +13,7 @@
 #include <QDesktopServices>
 #include <QUrl>
 #include <QCoreApplication>
+#include <QMap>
 
 #include <cmath>
 #include <iterator>
@@ -62,8 +63,9 @@ namespace
         if (! dir.exists())
             return out;
 
-        // Native themes first.
+        // New .evp themes first; then legacy .ehv HTML for conversion.
         static const char* const kThemeNames[] = {
+            "eHarmful Theme.evp", "eHarmful Skin.evp", "theme.evp", "skin.evp",
             "eHarmful Theme.ehv", "eHarmful Skin.ehv", "theme.ehv", "skin.ehv"
         };
         for (const char* name : kThemeNames)
@@ -73,7 +75,7 @@ namespace
                 out << p;
         }
 
-        // Do not auto-load an arbitrary *.ehv: saving a theme from Theme
+        // Do not auto-load an arbitrary *.evp/*.ehv: saving a theme from Theme
         // Manager must not silently replace the built-in default on the next
         // launch.  Delete a file named one of the four exact names above (or
         // set EHARMFUL_THEME) to choose the startup theme.
@@ -102,6 +104,108 @@ namespace
 
         return out;
     }
+
+    // .evp is a TOML subset: top-level strings, then a [colors] table.
+    QString evpEscape (const QString& s)
+    {
+        QString out;
+        for (const QChar c : s)
+        {
+            switch (c.unicode())
+            {
+                case '\\': out += QStringLiteral ("\\\\"); break;
+                case '"':  out += QStringLiteral ("\\\""); break;
+                case '\n': out += QStringLiteral ("\\n"); break;
+                case '\r': out += QStringLiteral ("\\r"); break;
+                case '\t': out += QStringLiteral ("\\t"); break;
+                default:   out += c; break;
+            }
+        }
+        return out;
+    }
+
+    QString evpUnescape (const QString& s)
+    {
+        QString out;
+        for (int i = 0; i < s.size(); ++i)
+        {
+            if (s[i] != QLatin1Char ('\\') || i + 1 >= s.size())
+            {
+                out += s[i];
+                continue;
+            }
+            const QChar n = s[++i];
+            if (n == QLatin1Char ('n')) out += QLatin1Char ('\n');
+            else if (n == QLatin1Char ('r')) out += QLatin1Char ('\r');
+            else if (n == QLatin1Char ('t')) out += QLatin1Char ('\t');
+            else out += n;
+        }
+        return out;
+    }
+
+    QByteArray evpBuild (const QStringList& colours, const QString& displayId)
+    {
+        QString out = QStringLiteral ("# eHarmful Visual Preset (.evp)\n"
+                                      "format = \"evp\"\n"
+                                      "version = 1\n"
+                                      "displayId = \"");
+        out += evpEscape (displayId);
+        out += QStringLiteral ("\"\n\n[colors]\n");
+        for (int i = 0; i < int (std::size (kBaseKeys)); ++i)
+        {
+            out += QString::fromLatin1 (kBaseKeys[i]);
+            out += QStringLiteral (" = \"");
+            out += i < colours.size() ? colours[i] : QStringLiteral ("#000000");
+            out += QStringLiteral ("\"\n");
+        }
+        return out.toUtf8();
+    }
+
+    bool evpParse (const QByteArray& evp, QMap<QString, QString>& colours,
+                   QString& displayId, QString& error)
+    {
+        colours.clear();
+        displayId.clear();
+        error.clear();
+
+        bool inColours = false;
+        const QString text = QString::fromUtf8 (evp);
+        for (const QString& sourceLine : text.split (QLatin1Char ('\n')))
+        {
+            const QString line = sourceLine.trimmed();
+            if (line.isEmpty() || line.startsWith (QLatin1Char ('#'))
+                || line.startsWith (QLatin1Char (';')))
+                continue;
+
+            if (line.startsWith (QLatin1Char ('[')) && line.endsWith (QLatin1Char (']')))
+            {
+                inColours = line.mid (1, line.size() - 2).trimmed().compare (
+                                QStringLiteral ("colors"), Qt::CaseInsensitive) == 0;
+                continue;
+            }
+
+            const int eq = line.indexOf (QLatin1Char ('='));
+            if (eq <= 0)
+                continue;
+            const QString key = line.left (eq).trimmed();
+            QString value = line.mid (eq + 1).trimmed();
+            if (value.size() >= 2 && value.startsWith (QLatin1Char ('"'))
+                && value.endsWith (QLatin1Char ('"')))
+                value = evpUnescape (value.mid (1, value.size() - 2));
+
+            if (inColours)
+                colours.insert (key, value);
+            else if (key == QLatin1String ("displayId"))
+                displayId = value;
+            else if (key == QLatin1String ("format")
+                     && value.compare (QStringLiteral ("evp"), Qt::CaseInsensitive) != 0)
+                error = QStringLiteral ("unsupported format");
+        }
+
+        if (colours.isEmpty() && error.isEmpty())
+            error = QStringLiteral ("no [colors] table");
+        return error.isEmpty();
+    }
 }
 
 OvSkin::OvSkin (QObject* parent) : QObject (parent)
@@ -127,6 +231,71 @@ bool OvSkin::extractSkinJson (const QByteArray& html, QByteArray& json)
         return false;
     json = match.captured (1).toUtf8();
     return true;
+}
+
+bool OvSkin::toEvp (const QByteArray& raw, QByteArray& evp,
+                    bool& converted, QString& error)
+{
+    converted = false;
+    error.clear();
+
+    const QByteArray trimmed = raw.trimmed();
+    QByteArray json;
+    if (trimmed.startsWith ('{'))
+    {
+        json = trimmed;
+        converted = true;
+    }
+    else if (trimmed.startsWith ('<') || raw.contains ("skinData"))
+    {
+        if (! extractSkinJson (raw, json))
+        {
+            error = QStringLiteral ("no skinData block");
+            return false;
+        }
+        converted = true;
+    }
+    else
+    {
+        // Already .evp (or an INI/TOML file with a [colors] table).
+        evp = raw;
+        return true;
+    }
+
+    QJsonParseError parseError {};
+    const QJsonDocument doc = QJsonDocument::fromJson (json, &parseError);
+    if (parseError.error != QJsonParseError::NoError || ! doc.isObject())
+    {
+        error = QStringLiteral ("invalid skinData JSON");
+        return false;
+    }
+
+    const QJsonObject root = doc.object();
+    QJsonObject colours = root.value (QStringLiteral ("colors")).toObject();
+    if (colours.isEmpty() && root.contains (QStringLiteral ("bg")))
+        colours = root;
+
+    static const QRegularExpression hexRe (QStringLiteral ("^#[0-9A-Fa-f]{6}$"));
+    QStringList values;
+    values.reserve (BaseCount);
+    for (int i = 0; i < BaseCount; ++i)
+    {
+        const QString s = colours.value (QString::fromLatin1 (kBaseKeys[i])).toString();
+        values << (hexRe.match (s).hasMatch() ? s.toUpper()
+                                              : QString::fromLatin1 (kVladimirHex[i]));
+    }
+
+    evp = evpBuild (values, root.value (QStringLiteral ("displayId")).toString());
+    return true;
+}
+
+QByteArray OvSkin::makeEvp() const
+{
+    QStringList values;
+    values.reserve (BaseCount);
+    for (int i = 0; i < BaseCount; ++i)
+        values << m_c[i].name().toUpper();
+    return evpBuild (values, m_displayId);
 }
 
 QColor OvSkin::mix (const QColor& a, const QColor& b, int percent)
@@ -251,7 +420,11 @@ QStringList OvSkin::candidates() const
             add (p);
 
     // A file dropped next to the editor, e.g. a portable install.
-    for (const QString& name : QStringList { QStringLiteral ("eHarmful Theme.ehv"),
+    for (const QString& name : QStringList { QStringLiteral ("eHarmful Theme.evp"),
+                                            QStringLiteral ("eHarmful Skin.evp"),
+                                            QStringLiteral ("theme.evp"),
+                                            QStringLiteral ("skin.evp"),
+                                            QStringLiteral ("eHarmful Theme.ehv"),
                                             QStringLiteral ("eHarmful Skin.ehv"),
                                             QStringLiteral ("theme.ehv"),
                                             QStringLiteral ("skin.ehv") })
@@ -291,31 +464,29 @@ bool OvSkin::readFile (const QString& absolutePath)
     if (raw.startsWith ("\xEF\xBB\xBF"))
         raw.remove (0, 3);
 
-    QByteArray json;
-    if (raw.trimmed().startsWith ('{'))
+    // Every read ends in the same .evp representation.  A legacy .ehv (HTML)
+    // or .json is converted first; a native .evp is already there.
+    QByteArray evp;
+    bool converted = false;
+    QString conversionError;
+    if (! toEvp (raw, evp, converted, conversionError))
     {
-        json = raw;
-    }
-    else if (! extractSkinJson (raw, json))
-    {
-        m_status = QStringLiteral ("NO skinData BLOCK · ") + fi.fileName();
+        m_status = QStringLiteral ("CONVERT FAILED · ") + conversionError
+                 + QStringLiteral (" · ") + fi.fileName();
         emit skinChanged();
         return false;
     }
 
-    QJsonParseError error {};
-    const QJsonDocument doc = QJsonDocument::fromJson (json, &error);
-    if (error.error != QJsonParseError::NoError || ! doc.isObject())
+    QMap<QString, QString> values;
+    QString id;
+    QString evpError;
+    if (! evpParse (evp, values, id, evpError))
     {
-        m_status = QStringLiteral ("INVALID skinData · ") + fi.fileName();
+        m_status = QStringLiteral ("INVALID .evp · ") + evpError
+                 + QStringLiteral (" · ") + fi.fileName();
         emit skinChanged();
         return false;
     }
-
-    const QJsonObject root = doc.object();
-    QJsonObject colours = root.value (QStringLiteral ("colors")).toObject();
-    if (colours.isEmpty() && root.contains (QStringLiteral ("bg")))
-        colours = root;                     // a bare { "bg": ... } is accepted
 
     static const QRegularExpression hexRe (
         QStringLiteral ("^#[0-9A-Fa-f]{6}$"));
@@ -323,9 +494,9 @@ bool OvSkin::readFile (const QString& absolutePath)
     int loaded = 0;
     for (int i = 0; i < BaseCount; ++i)
     {
-        const QJsonValue v = colours.value (QString::fromLatin1 (kBaseKeys[i]));
-        const QString s = v.toString();
-        if (v.isString() && hexRe.match (s).hasMatch())
+        const QString key = QString::fromLatin1 (kBaseKeys[i]);
+        const QString s = values.value (key);
+        if (hexRe.match (s).hasMatch())
         {
             m_c[i] = QColor (s);
             ++loaded;
@@ -337,15 +508,16 @@ bool OvSkin::readFile (const QString& absolutePath)
     }
     derivePalette();
 
-    const QJsonValue id = root.value (QStringLiteral ("displayId"));
-    m_displayId = id.isString() ? id.toString() : QString();
-
+    m_displayId = id;
     m_source  = fi.absoluteFilePath();
     m_folder  = fi.absolutePath();
     m_builtin.clear();
     m_hasSkin = true;
-    m_status  = QStringLiteral ("LOADED %1/%2 · %3")
-                    .arg (loaded).arg (BaseCount).arg (fi.fileName());
+    m_status  = converted
+                    ? QStringLiteral ("CONVERTED · .ehv/.json → .evp · %1")
+                          .arg (fi.fileName())
+                    : QStringLiteral ("LOADED %1/%2 · .evp · %3")
+                          .arg (loaded).arg (BaseCount).arg (fi.fileName());
     emit skinChanged();
     emit themesChanged();
     return true;
@@ -411,8 +583,9 @@ QStringList OvSkin::themes() const
     if (dir.exists())
     {
         QStringList files;
-        const auto entries = dir.entryInfoList (QStringList { QStringLiteral ("*.ehv") },
-                                                QDir::Files | QDir::Readable, QDir::Name);
+        const auto entries = dir.entryInfoList (
+            QStringList { QStringLiteral ("*.evp"), QStringLiteral ("*.ehv") },
+            QDir::Files | QDir::Readable, QDir::Name);
         for (const QFileInfo& fi : entries)
             files << fi.completeBaseName();
         files.sort (Qt::CaseInsensitive);
@@ -436,7 +609,7 @@ QString OvSkin::sanitiseThemeName (const QString& name)
 {
     QString n = name.trimmed();
     static const QRegularExpression extension (
-        QStringLiteral ("\\.(ehv|json|html)$"),
+        QStringLiteral ("\\.(evp|ehv|json|html)$"),
         QRegularExpression::CaseInsensitiveOption);
     n.remove (extension);
 
@@ -456,7 +629,7 @@ QString OvSkin::themePath (const QString& name) const
     QString dir = m_folder;
     if (dir.isEmpty())
         dir = dirsInOrder().value (0);
-    return QDir (dir).filePath (sanitiseThemeName (name) + QStringLiteral (".ehv"));
+    return QDir (dir).filePath (sanitiseThemeName (name) + QStringLiteral (".evp"));
 }
 
 bool OvSkin::saveTheme (const QString& name)
@@ -484,19 +657,57 @@ bool OvSkin::saveTheme (const QString& name)
         return false;
     }
 
-    QJsonObject colors;
-    for (int i = 0; i < BaseCount; ++i)
-        colors.insert (QString::fromLatin1 (kBaseKeys[i]), m_c[i].name().toUpper());
+    // New themes are .evp.  Legacy .ehv is read-only and is converted on load.
+    const QString path = themePath (name);
+    QSaveFile file (path);
+    if (! file.open (QIODevice::WriteOnly))
+    {
+        m_status = QStringLiteral ("CANNOT WRITE · ") + QFileInfo (path).fileName();
+        emit skinChanged();
+        return false;
+    }
+    const QByteArray payload = makeEvp();
+    if (file.write (payload) != payload.size() || ! file.commit())
+    {
+        m_status = QStringLiteral ("CANNOT WRITE · ") + QFileInfo (path).fileName();
+        emit skinChanged();
+        return false;
+    }
 
-    // An .ehv is the complete customizer HTML, exactly like the file the
-    // original browser SAVE produced.  The only mutable part is the JSON
-    // inside <script id="skinData">.  Keep the template byte-for-byte and
-    // replace just that block, so a generated theme still opens and works in
-    // the original customizer.
+    m_source  = QFileInfo (path).absoluteFilePath();
+    m_folder  = QFileInfo (path).absolutePath();
+    m_builtin.clear();
+    m_hasSkin = true;
+    m_status  = QStringLiteral ("SAVED · ") + QFileInfo (path).fileName();
+    emit skinChanged();
+    emit themesChanged();
+    return true;
+}
+
+bool OvSkin::saveLegacyTheme (const QString& name)
+{
+    // EVP -> EHV.  The skin designer's current .evp palette is written into
+    // the original customizer HTML template; this is the inverse of readFile's
+    // legacy conversion.  It does not replace the current .evp source.
+    if (m_folder.isEmpty())
+        m_folder = dirsInOrder().value (0);
+    if (m_folder.isEmpty())
+    {
+        m_status = QStringLiteral ("NO THEME FOLDER");
+        emit skinChanged();
+        return false;
+    }
+    if (! QDir().mkpath (m_folder))
+    {
+        m_status = QStringLiteral ("CANNOT CREATE · ") + m_folder;
+        emit skinChanged();
+        return false;
+    }
+
     QFile templateFile (QStringLiteral (":/skins/Overteon-Skin-Customizer.html"));
     if (! templateFile.open (QIODevice::ReadOnly))
     {
-        m_status = QStringLiteral ("THEME TEMPLATE MISSING");
+        m_status = QStringLiteral ("EHV TEMPLATE MISSING");
         emit skinChanged();
         return false;
     }
@@ -509,24 +720,31 @@ bool OvSkin::saveTheme (const QString& name)
     const auto match = skinBlock.match (html);
     if (! match.hasMatch())
     {
-        m_status = QStringLiteral ("THEME TEMPLATE HAS NO skinData");
+        m_status = QStringLiteral ("EHV TEMPLATE HAS NO skinData");
         emit skinChanged();
         return false;
     }
 
-    QJsonObject skin;
-    skin.insert (QStringLiteral ("colors"), colors);
-    skin.insert (QStringLiteral ("displayId"), m_displayId);
-    QByteArray json = QJsonDocument (skin).toJson (QJsonDocument::Indented);
-    // A display id must never be able to close the script element.
+    QJsonObject colours;
+    for (int i = 0; i < BaseCount; ++i)
+        colours.insert (QString::fromLatin1 (kBaseKeys[i]), m_c[i].name().toUpper());
+    QJsonObject root;
+    root.insert (QStringLiteral ("colors"), colours);
+    root.insert (QStringLiteral ("displayId"), m_displayId);
+
+    QByteArray json = QJsonDocument (root).toJson (QJsonDocument::Indented);
+    // Keep the display id from terminating the script element.
     json.replace ("&", "\\u0026");
     json.replace ("<", "\\u003C");
     json.replace (">", "\\u003E");
-
     html.replace (match.capturedStart (1), match.capturedLength (1),
                   QString::fromUtf8 (json));
 
-    const QString path = themePath (name);
+    // Match the original SAVE output: the page must not start in booting mode.
+    html.replace (QStringLiteral (" class=\"booting\""), QString());
+
+    const QString base = sanitiseThemeName (name);
+    const QString path = QDir (m_folder).filePath (base + QStringLiteral (".ehv"));
     QSaveFile file (path);
     if (! file.open (QIODevice::WriteOnly))
     {
@@ -542,11 +760,7 @@ bool OvSkin::saveTheme (const QString& name)
         return false;
     }
 
-    m_source  = QFileInfo (path).absoluteFilePath();
-    m_folder  = QFileInfo (path).absolutePath();
-    m_builtin.clear();
-    m_hasSkin = true;
-    m_status  = QStringLiteral ("SAVED · ") + QFileInfo (path).fileName();
+    m_status = QStringLiteral ("EXPORTED .evp → .ehv · ") + QFileInfo (path).fileName();
     emit skinChanged();
     emit themesChanged();
     return true;
@@ -566,7 +780,15 @@ bool OvSkin::loadTheme (const QString& name)
         return true;
     }
 
-    const QString path = themePath (name);
+    QString path = themePath (name);
+    if (! QFileInfo (path).isFile())
+    {
+        // Legacy .ehv: readFile() converts its skinData to .evp.
+        QString dir = m_folder;
+        if (dir.isEmpty())
+            dir = dirsInOrder().value (0);
+        path = QDir (dir).filePath (sanitiseThemeName (name) + QStringLiteral (".ehv"));
+    }
     if (! QFileInfo (path).isFile())
     {
         m_status = QStringLiteral ("THEME NOT FOUND · ") + QFileInfo (path).fileName();
@@ -586,22 +808,40 @@ bool OvSkin::deleteTheme (const QString& name)
         return false;
     }
 
-    const QString path = themePath (name);
-    if (! QFileInfo (path).isFile())
+    QString dir = m_folder;
+    if (dir.isEmpty())
+        dir = dirsInOrder().value (0);
+    const QString base = sanitiseThemeName (name);
+    const QStringList paths {
+        QDir (dir).filePath (base + QStringLiteral (".evp")),
+        QDir (dir).filePath (base + QStringLiteral (".ehv"))
+    };
+
+    bool found = false;
+    bool removedCurrent = false;
+    for (const QString& path : paths)
     {
-        m_status = QStringLiteral ("THEME NOT FOUND · ") + QFileInfo (path).fileName();
-        emit skinChanged();
-        return false;
+        if (! QFileInfo (path).isFile())
+            continue;
+        found = true;
+        if (! QFile::remove (path))
+        {
+            m_status = QStringLiteral ("CANNOT DELETE · ") + QFileInfo (path).fileName();
+            emit skinChanged();
+            return false;
+        }
+        if (QFileInfo (m_source) == QFileInfo (path))
+            removedCurrent = true;
     }
-    if (! QFile::remove (path))
+    if (! found)
     {
-        m_status = QStringLiteral ("CANNOT DELETE · ") + QFileInfo (path).fileName();
+        m_status = QStringLiteral ("THEME NOT FOUND · ") + base;
         emit skinChanged();
         return false;
     }
 
     emit themesChanged();
-    if (QFileInfo (m_source) == QFileInfo (path))
+    if (removedCurrent)
         clear();
     return true;
 }

@@ -1,0 +1,19 @@
+# eHarmful Visual Preset (.evp)
+format = "evp"
+version = 1
+displayId = "星海纪元 / NOVA"
+
+[colors]
+bg = "#0A1420"
+bg2 = "#0F1C2A"
+panel = "#142436"
+line = "#1E324A"
+ink = "#DCE9F2"
+dim = "#8FA6BA"
+faint = "#5C748A"
+sc = "#6CC8E8"
+pq = "#B9D4E0"
+amber = "#8FA9C0"
+grid = "#122234"
+gridM = "#1B3348"
+settings = "#79D0D8"
