@@ -33,7 +33,6 @@
         <file alias="Inter-Medium.ttf">res/Inter-Medium.ttf</file>
         <file alias="Inter-SemiBold.ttf">res/Inter-SemiBold.ttf</file>
         <file alias="Inter-Bold.ttf">res/Inter-Bold.ttf</file>
-        <file alias="edix.otf">res/edix.otf</file>
         <file alias="vla_logo.png">res/vla_logo.png</file>
     </qresource>
 </RCC>

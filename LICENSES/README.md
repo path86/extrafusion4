@@ -1,8 +1,7 @@
 # Licence texts
 
 The licence texts are verbatim copies of the upstream licences, except
-`EDIX.txt` (an authored attribution note), `Qt-6.9.3/README.md` (an authored
-index) and this README.
+`Qt-6.9.3/README.md` (an authored index) and this README.
 `Qt-6.9.3/BSD-3-Clause.txt` is the upstream Qt template text; the copyright
 holder for each Qt component is named in that component's own notice.
 Nothing in this directory adds to, removes from, or replaces those licences.
@@ -19,12 +18,13 @@ Nothing in this directory adds to, removes from, or replaces those licences.
 | `Qt-6.9.3/` | Qt 6.9.3 bundled third-party code | verbatim notices for FreeType, HarfBuzz, libjpeg-turbo, libpng, PCRE2, zlib, glslang, SPIRV-Cross, double-conversion, md4c, tinycbor and the other Qt 3rdparty components; includes `Qt-GPL-exception-1.0.txt` |
 | `VST2-SDK-BSD-3-Clause.txt` | Xaymar clean-room VST2 SDK | reference/alternative headers; the build uses the project-authored `Source/third_party/vst2sdk` headers; no VST2 binary is distributed |
 | `OFL-1.1-Inter.txt` | Inter | `Source/ui/qt/res/Inter-*.ttf` |
-| `EDIX.txt` | EDIX font | UI display face; author's published terms and attribution |
 
 ## How the combination works
 
 - **JUCE 8.0.13** is offered under AGPLv3 or a commercial JUCE licence.  This
-  project takes the AGPLv3 option, so the project as a whole is AGPL-3.0.
+  project takes the AGPLv3 option, so the project as a whole is AGPL-3.0.  JUCE
+  is a submodule; because upstream JUCE is SHA-1 and this repository is
+  SHA-256, the submodule points at the `third_party/JUCE-8.0.13` mirror branch.
 - **Qt 6.9.3** is used under its GPLv3 open-source option.  The released
   single-file VST3 statically links Qt; `Build/dist-win` is a development
   runtime with shared Qt DLLs.  AGPLv3 section 13 explicitly permits combining

@@ -35,10 +35,11 @@ what those licences allow.
    Licensed under the GNU Affero General Public License v3, or under a
    commercial JUCE licence.  This project uses the AGPLv3 option.
    Upstream source: https://github.com/juce-framework/JUCE/tree/8.0.13
-   The build fetches this pinned tag.  A local, untracked checkout may exist
-   at Source/third_party/JUCE and is used when present; it is not part of this
-   repository, and the upstream tag above is the authoritative corresponding
-   source.
+   The JUCE source is a git submodule at Source/third_party/JUCE.  Upstream is
+   SHA-1, while this repository is SHA-256, so the pinned tree is mirrored on
+   this repository's `third_party/JUCE-8.0.13` branch and the submodule URL
+   points at that mirror.  `git clone --recursive` or
+   `git submodule update --init --recursive` obtains the complete source.
    Licence text and the full list of JUCE's own bundled dependencies:
    LICENSES/JUCE-8-LICENSE.md
 
@@ -73,18 +74,10 @@ what those licences allow.
    Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter).
    SIL Open Font License, Version 1.1.  Text: LICENSES/OFL-1.1-Inter.txt
 
-4. EDIX font — Source/ui/qt/res/edix.otf
-   Author: Dumpatom
-   Source: https://www.zcool.com.cn/work/ZNDc0MjMzOTI=.html
-   The author states on the source page that EDIX is free for personal and
-   commercial use, and that the font file itself may not be sold.  The page's
-   default article-reproduction notice is not the author's font-usage
-   statement.  Full attribution and terms: LICENSES/EDIX.txt.
-
 5. Steinberg VST3 SDK (bundled with JUCE)
    MIT licence; see LICENSES/JUCE-8-LICENSE.md and
    LICENSES/JUCE-8.0.13/VST3-SDK-LICENSE.txt.  The SDK headers are inside the
-   fetched JUCE tree (modules/juce_audio_processors_headless/format_types/VST3_SDK).
+   JUCE submodule (modules/juce_audio_processors_headless/format_types/VST3_SDK).
 
 6. Vladimir Audio logo (Source/ui/qt/res/vla_logo.png)
    Supplied by Vladimir Audio (PATH86) for this project, licensed under
@@ -129,8 +122,8 @@ VERSION SCOPE
 ================================================================================
 
 This NOTICE and LICENSES/ are the authoritative third-party declaration for the
-current release.  The current declaration is on main and on the
-a0000F2 release.  Older tags and development snapshots are retained as
+current release.  The current declaration is for the
+hm-a0000f2 branch.  Older tags and development snapshots are retained as
 project history; they may predate this notice and are superseded by it.  Do not
 redistribute an older binary without applying the current NOTICE and LICENSES/.
 
@@ -155,7 +148,7 @@ SOURCE OFFER
 ================================================================================
 
 The complete corresponding source for the released binary is this repository
-at the release tag (a0000F2 for this release).  The exact Qt 6.9.3 and JUCE
+on branch hm-a0000f2.  The exact Qt 6.9.3 and JUCE
 8.0.13 source locations, the build configuration, and the written offer to
 provide the Qt source on request are in SOURCE_OFFER.md.
 
@@ -188,13 +181,13 @@ components in use.
 中文说明（非正式，仅供阅读；以英文正文与许可证原文为准）
 ================================================================================
 
-- 本项目 eHarmful a0000F2 以 AGPLv3 授权发布，全文见 LICENSE。
+- 本项目 eHarmful hm-a0000f2 以 AGPLv3 授权发布，全文见 LICENSE。
 - 对应的完整源码即本仓库，含 Config/ 下的构建脚本；每个发布版本都打了 tag。
-  JUCE 8.0.13 由构建脚本按 tag 拉取；本地未跟踪的 Source/third_party/JUCE
-  只是可选的离线副本。
+  JUCE 8.0.13 是 Source/third_party/JUCE submodule；上游 JUCE 是 SHA-1，
+  本仓库是 SHA-256，因此子模块指向本仓库的 third_party/JUCE-8.0.13 镜像分支。
 - 发布的单文件 VST3 静态链接 Qt 6.9.3（GPLv3 开源选项）；Build/dist-win
   是开发运行时，不是发布产物。
-- Inter 字体为 SIL OFL 1.1；edix.otf 按原作者的免费商用声明使用。
+- Inter 字体为 SIL OFL 1.1；未使用无正式许可的 EDIX 字体。
 - jucexqt（BSD-3-Clause，Qt Company）用于 Qt 组件嵌入；通知见
   LICENSES/jucexqt-BSD-3-Clause.txt。
 - VST2 构建使用项目自写的 clean-room 头；Xaymar SDK 仅作参考，不在构建

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The VST2 ABI layout is independently derived from Xaymar's BSD-3-Clause
+// clean-room SDK; see NOTICE and LICENSES/VST2-SDK-BSD-3-Clause.txt.
 // ===========================================================================
 //  aeffectx.h — the VST 2.4 extensions on top of aeffect.h.
 //

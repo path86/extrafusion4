@@ -1,23 +1,22 @@
-# Corresponding source for eHarmful a0000F2
+# Corresponding source for eHarmful (hm-a0000f2)
 
-eHarmful a0000F2 is distributed as a VST3 plug-in built from this repository.
-The complete corresponding source for the project is this repository, at the
-commit tagged `va0000F2` (or the exact commit named in the release notes).
+eHarmful is distributed as a VST3 plug-in built from this repository.  The
+complete corresponding source for the project is this repository, on branch
+`hm-a0000f2` (or the exact commit named in the release notes).
 
 ## Project
 
-- Source: https://github.com/eonun-official/eHarmful
-- Tag: `va0000F2`
-- Notices tag: `va0000F2-licences` (same code, completed third-party notices)
+- Source: https://github.com/path86/extrafusion4
+- Branch: `hm-a0000f2`
+- Current notices: `NOTICE` and `LICENSES/` in the same branch
 - Build scripts: `Config/CMakeLists.txt`, `Config/CMakePresets.json`
 - Windows build notes: `Assets/docs/BUILD_Windows.md`
 
 ## Version scope
 
-`va0000F2` is the commit the released binary was built from.  `va0000F2-licences`
-is a later, documentation-only tag that adds the completed third-party notices;
-the code is unchanged.  Older development tags and snapshots are retained as
-history and are superseded by the current `NOTICE` and `LICENSES/`.
+`hm-a0000f2` is the branch from which the current binary is built.  Older
+development tags and snapshots are retained as history and are superseded by
+the current `NOTICE` and `LICENSES/`.
 
 ## Qt 6.9.3
 
@@ -32,7 +31,7 @@ with the configuration documented in `Assets/docs/BUILD_Windows.md`.
 If the upstream archive is unavailable, the project author will provide the
 exact Qt 6.9.3 source used for the build on request, for at least three years
 from the release date, through the repository's issue tracker:
-https://github.com/eonun-official/eHarmful/issues
+https://github.com/path86/extrafusion4/issues
 
 ## JUCE 8.0.13
 
@@ -40,11 +39,11 @@ https://github.com/eonun-official/eHarmful/issues
 - Licence: AGPLv3 option (see `LICENSES/JUCE-8-LICENSE.md`)
 - JUCE's bundled dependency notices: `LICENSES/JUCE-8.0.13/`
 
-The build fetches the pinned JUCE 8.0.13 source; it is not vendored in this
-repository.  A local, untracked checkout may exist at `Source/third_party/JUCE`
-and the build uses it when present, but the upstream tag above is the
-authoritative corresponding source.  The exact source is available at the
-upstream tag above.
+JUCE 8.0.13 is a submodule at `Source/third_party/JUCE`.  Because upstream JUCE
+is SHA-1 and this repository is SHA-256, the pinned tree is mirrored on this
+repository's `third_party/JUCE-8.0.13` branch.  `git clone --recursive` or
+`git submodule update --init --recursive` obtains the complete source; the
+upstream tag above remains the authoritative original.
 
 ## VST3 SDK
 

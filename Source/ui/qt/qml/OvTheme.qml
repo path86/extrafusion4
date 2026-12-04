@@ -49,7 +49,7 @@ QtObject {
     readonly property real barH:    32
     readonly property real pitW:    640
 
-    readonly property string displayFont: "EDIX"
+    readonly property string displayFont: "Inter"
     readonly property string uiFont:      "Inter"
 
     // QML's font.pixelSize is an int, so a 10.5 px label would round to 10 and
