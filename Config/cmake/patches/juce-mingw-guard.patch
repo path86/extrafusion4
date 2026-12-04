@@ -9,7 +9,7 @@ The guard is replaced with JUCE_MINGW=1 and nothing else in the header
 changes, so a MinGW build compiles the code JUCE already has for that
 platform instead of stopping at the #error.
 
-Kept as a patch over the vendored JUCE tree rather than a fork so the pinned upstream
+Kept as a patch over the JUCE submodule rather than a fork so the pinned upstream
 tag stays readable.
 ---
 --- a/modules/juce_core/system/juce_TargetPlatform.h

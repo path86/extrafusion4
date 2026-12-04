@@ -1,0 +1,4 @@
+[submodule "Source/third_party/JUCE"]
+	path = Source/third_party/JUCE
+	url = https://github.com/path86/extrafusion4.git
+	branch = third_party/JUCE-8.0.13

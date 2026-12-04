@@ -38,10 +38,10 @@ dist/
 *.pdb
 
 # ---- third-party blobs ---------------------------------------------------
-# The SHA-256 target repository cannot record a SHA-1 submodule, so JUCE is
-# vendored as ordinary files under Source/third_party/JUCE (its nested .git is
-# removed).  WebView2 is only needed for the legacy WebView editor,
-# -DOVERTEON_QT_UI=OFF.
+# JUCE is a git submodule.  juce-framework/JUCE is a SHA-1 repository, which a
+# SHA-256 repository cannot reference as a gitlink, so this project mirrors the
+# pinned JUCE tree on the same remote as branch `third_party/JUCE-8.0.13`.
+# WebView2 is only needed for the legacy WebView editor, -DOVERTEON_QT_UI=OFF.
 Source/third_party/juce.zip
 Source/third_party/webview2/
 Source/third_party/webview2.nupkg

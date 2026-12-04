@@ -21,7 +21,7 @@ Source/     everything that is compiled
   ui/qt/      the Qt editor: C++ items, QML, shaders, resources
     generator/  standalone Qt .evp theme generator
     qml/        editor + Theme Manager QML
-  third_party/ vendored JUCE 8.0.13 (ordinary files) + VST2 headers
+  third_party/ JUCE submodule (SHA-256 mirror branch) + VST2 headers
 Tools/      developer tools that are not built into the product
   units/      headless checks for the meters and the analyser
   blurdemo/   the CPU-vs-GPU blur comparison
@@ -88,16 +88,19 @@ build cannot be installed side by side — install one or the other.
 
 ## Getting the tree
 
-JUCE is vendored at `Source/third_party/JUCE`, pinned to upstream tag 8.0.13.
-It is committed as ordinary files, not a submodule, because the SHA-256 target
-repository cannot record a SHA-1 gitlink.  A normal clone already contains it:
+JUCE is a submodule at `Source/third_party/JUCE`, pinned to upstream tag
+8.0.13.  Because juce-framework/JUCE is SHA-1 and this remote is SHA-256, the
+same remote carries the pinned tree on a `third_party/JUCE-8.0.13` mirror
+branch, and the submodule URL points there.  Clone recursively:
 
 ```sh
-git clone <this repository>
+git clone --recursive <this repository>
 ```
 
-Configure does no network I/O when the vendored tree is present; if it is
-missing, FetchContent fetches the same tag.  No `--recursive` is required.
+A clone made without `--recursive` can be repaired with
+`git submodule update --init --recursive`.  Configure does no network I/O once
+the submodule is present; if it is missing, FetchContent fetches JUCE 8.0.13
+from GitHub.
 
 ## Build
 
@@ -322,7 +325,7 @@ directory, not the source directory. The presets in `Config/CMakePresets.json`
 have the same problem and are therefore only useful for the host builds.
 
 Two patches under `Config/cmake/patches/` make the cross-compile work, and
-configure applies them to the vendored tree itself, only when
+configure applies them to the submodule itself, only when
 `CMAKE_CROSSCOMPILING AND WIN32`:
 
 * `juce-vst3-helper-forward-toolchain.patch` — JUCE configures `juce_vst3_helper`
@@ -332,9 +335,9 @@ configure applies them to the vendored tree itself, only when
 * `juce-mingw-guard.patch` — `juce_TargetPlatform.h` refuses MinGW outright;
   the Qt editor can be built with Qt's MinGW toolchain, so the guard is relaxed.
 
-Because they apply to the vendored tree, a cross-compiling tree shows
+Because they apply to the submodule, a cross-compiling tree shows
 `Source/third_party/JUCE` as modified. A host build does not: it leaves the
-vendored tree pristine, and configure checks for each patch's marker before applying
+submodule pristine, and configure checks for each patch's marker before applying
 it, so re-running cmake is harmless.
 
 Products land in one directory per build, named for what it is, where and

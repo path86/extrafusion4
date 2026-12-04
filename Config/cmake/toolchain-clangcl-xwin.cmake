@@ -6,7 +6,7 @@
 # Cross-compiling the full plug-in (not just the preview) also needs three
 # things beyond this file:
 #
-#   * the vendored JUCE patched so its nested vst3_helper build is told to
+#   * the JUCE submodule patched so its nested vst3_helper build is told to
 #     cross-compile -- see cmake/patches/juce-vst3-helper-cross.patch;
 #   * Qt bin on wine's DLL search path.  The toolchain now sets this itself
 #     through the wine emulator wrapper; no WINEPATH export is required.

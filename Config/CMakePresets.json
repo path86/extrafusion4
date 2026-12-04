@@ -8,7 +8,7 @@
   "configurePresets": [
     {
       "name": "host",
-      "displayName": "Linux host / Release (vendored JUCE, offline)",
+      "displayName": "Linux host / Release (JUCE submodule, offline)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/../Build/host",
       "cacheVariables": {
